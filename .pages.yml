@@ -1,0 +1,59 @@
+# Pages CMS 配置：https://pagescms.org/docs/configuration/content/
+# 在线编辑器读取此文件后，会为 content/essays 下的文章生成表单和富文本编辑器。
+
+media:
+  input: content/essays/images
+  output: images
+  categories: [image]
+  rename: safe
+
+settings:
+  content:
+    merge: true
+
+content:
+  - name: essays
+    label: 随笔
+    icon: News01
+    type: collection
+    path: content/essays
+    subfolders: false
+    filename:
+      template: "{primary}.md"
+      field: create
+    view:
+      primary: title
+      fields: [title, date, tags, draft]
+      search: [title, tags, summary]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: date
+        label: 发布日期
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: slug
+        label: 网址标识（英文）
+        type: string
+        description: 仅使用小写字母、数字和连字符；留空则使用文件名。修改后旧文章链接会失效。
+        pattern: '^[a-z0-9-]+$'
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: summary
+        label: 简介
+        type: text
+      - name: draft
+        label: 草稿（不发布）
+        type: boolean
+      - name: body
+        label: 正文
+        type: rich-text
