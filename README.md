@@ -114,7 +114,22 @@ node tools/selftest.mjs --dist
 
 ## 部署
 
-把 `dist/` 目录整个上传到任意静态托管即可，例如 GitHub Pages、Cloudflare Pages、Netlify、Vercel。所有站内链接和资源都是相对路径，放在子目录（例如 `用户名.github.io/blog/`）里也能正常显示。
+已部署到 GitHub Pages：
+
+- 仓库：https://github.com/Serein-kk/serein-blog
+- 线上地址：https://serein-kk.github.io/serein-blog/
+
+推送到 `main` 分支后，`.github/workflows/pages.yml` 会自动构建、跑自测并发布 `dist/`。首次使用或 fork 后需在仓库的 Settings → Pages 把 Source 设为 GitHub Actions。
+
+### 不用数据库在线改内容
+
+直接在 GitHub 仓库网页打开要改的文件，点右上角铅笔图标编辑并 Commit changes，等 Actions 跑完（约 1 分钟）网站就会更新；也可以在仓库页面按 `.` 打开 github.dev 编辑。常用位置：
+
+- 文章：`content/essays/*.md`
+- 站点配置：`site.config.json`
+- 页面样式：`assets/blog.css`
+
+`dist/` 是生成结果，不需要手动改，也不要提交到仓库。所有站内链接和资源都是相对路径，放在子目录（例如 `用户名.github.io/blog/`）里也能正常显示。
 
 `dist/` 会带上本地字体文件（约 11 MB），部署时请一起上传；页面本身不会请求外部字体服务。
 
