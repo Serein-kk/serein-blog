@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-labelledby="avatar-title">
+  <title id="avatar-title">Serein_kk 的头像</title>
+  <rect width="200" height="200" fill="#E8EEFF"/>
+  <circle cx="164" cy="34" r="28" fill="#F97316"/>
+  <path d="M20 52 l12 0 M26 46 l0 12" fill="none" stroke="#F97316" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- 肩膀 -->
+  <path d="M38 200 C42 168 66 150 100 150 C134 150 158 168 162 200 Z" fill="#1D4ED8" stroke="#101828" stroke-width="4" stroke-linejoin="round"/>
+  <!-- 脖子 -->
+  <rect x="86" y="116" width="28" height="44" rx="10" fill="#FFFFFF" stroke="#101828" stroke-width="4"/>
+  <!-- 脸 -->
+  <circle cx="100" cy="92" r="34" fill="#FFFFFF" stroke="#101828" stroke-width="4"/>
+  <!-- 头发 -->
+  <path d="M64 90 C61 48 139 48 136 90 C128 78 118 70 100 70 C82 70 72 78 64 90 Z" fill="#101828"/>
+  <path d="M71 82 C76 58 124 58 129 82" fill="none" stroke="#1D4ED8" stroke-width="3" stroke-linecap="round"/>
+  <!-- 表情 -->
+  <circle cx="87" cy="96" r="3.4" fill="#101828"/>
+  <circle cx="113" cy="96" r="3.4" fill="#101828"/>
+  <circle cx="80" cy="106" r="5" fill="#F97316" opacity="0.45"/>
+  <circle cx="120" cy="106" r="5" fill="#F97316" opacity="0.45"/>
+  <path d="M91 108 Q100 116 109 108" fill="none" stroke="#101828" stroke-width="3" stroke-linecap="round"/>
+  <!-- 围巾 -->
+  <path d="M70 126 Q100 140 130 126 L128 142 Q100 154 72 142 Z" fill="#F97316" stroke="#101828" stroke-width="4" stroke-linejoin="round"/>
+  <!-- 小星星 -->
+  <path d="M150 128 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1 Z" fill="#F97316" stroke="#101828" stroke-width="2" stroke-linejoin="round"/>
+</svg>

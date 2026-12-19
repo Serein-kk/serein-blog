@@ -1,0 +1,14 @@
+{
+  "name": "serein-blog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serein_kk 的个人博客：零依赖静态站点生成器",
+  "scripts": {
+    "build": "node build.mjs",
+    "preview": "node build.mjs --serve",
+    "test": "node tools/selftest.mjs --dist"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

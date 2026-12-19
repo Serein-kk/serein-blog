@@ -1,0 +1,632 @@
+/* ============================================================
+   Serein Blog 页面级样式
+   颜色、字体、间距以 serein.css 的变量为准，这里只放博客的覆盖和专属样式
+   基于 Serein Studio (MIT) · © 2026 Serein_kk
+   ============================================================ */
+
+/* ---------- 主题：暖纸 · 墨色 · 深墨蓝 · 陶橙 ---------- */
+:root {
+  --paper-texture: url("paper-texture.svg");
+  --paper: #F2E9D7;
+  --surface: #FBF7EE;
+  --surface-2: #ECE2CF;
+  --surface-hover: #E5DAC4;
+  --surface-active: #DCD0B8;
+  --ink: #1C2430;
+  --ink-2: #46515F;
+  --ink-3: #606A77;
+  --line: #D8CBB5;
+  --line-strong: #1C2430;
+  --blue: #2B4F81;
+  --blue-soft: #E4EBF4;
+  --blue-hover: #1F3C66;
+  --orange: #B85A26;
+  --orange-soft: #F4E0CE;
+  --orange-hover: #A95022;
+  --green: #2F7D62;
+  --green-soft: #E2EDE4;
+  --danger: #B54335;
+  --danger-hover: #963328;
+  --danger-soft: #F6DFD9;
+  --on-accent: #FFFFFF;
+  --on-blue: #FFFFFF;
+  --on-danger: #FFFFFF;
+  --danger-ring: rgba(181, 67, 53, .28);
+  --dark: #12161D;
+  --on-dark: #F5F1E8;
+  --on-dark-2: #BDC4CE;
+  --line-on-dark: rgba(245, 241, 232, .16);
+  --overlay: rgba(17, 22, 30, .58);
+  --focus-ring: rgba(43, 79, 129, .32);
+  --font-reading: "Noto Serif SC", "Noto Serif SC Variable", "Songti SC", "SimSun", serif;
+  --section-y: clamp(48px, 6.5vw, 88px);
+  --measure: 66ch;
+}
+
+[data-theme="dark"] {
+  --paper-texture: url("paper-texture-dark.svg");
+  --paper: #12161D;
+  --surface: #191F28;
+  --surface-2: #212833;
+  --surface-hover: #29313E;
+  --surface-active: #323B4A;
+  --ink: #F4F0E7;
+  --ink-2: #C9D0D9;
+  --ink-3: #99A3B1;
+  --line: #2C3542;
+  --line-strong: #F4F0E7;
+  --blue: #9DB8E6;
+  --blue-soft: #253349;
+  --blue-hover: #B7CCF0;
+  --orange: #E39B6C;
+  --orange-soft: #3A2A20;
+  --orange-hover: #F0B288;
+  --green: #6CBCA0;
+  --green-soft: #1D352D;
+  --danger: #F1A7A0;
+  --danger-hover: #F8C4BF;
+  --danger-soft: #3B2021;
+  --on-accent: #12161D;
+  --on-blue: #12161D;
+  --on-danger: #12161D;
+  --danger-ring: rgba(241, 167, 160, .32);
+  --dark: #0B0F15;
+  --on-dark: #F4F0E7;
+  --on-dark-2: #AEB7C4;
+  --line-on-dark: rgba(244, 240, 231, .16);
+  --overlay: rgba(4, 7, 12, .74);
+  --focus-ring: rgba(157, 184, 230, .36);
+}
+
+/* ---------- 整体字体与节奏 ---------- */
+body {
+  line-height: 1.78;
+  letter-spacing: .005em;
+  background-color: var(--paper);
+  background-image: var(--paper-texture);
+  background-repeat: repeat;
+}
+
+.topbar {
+  background-color: var(--paper);
+  background-image: var(--paper-texture);
+  background-repeat: repeat;
+}
+
+h1, h2, h3, h4 {
+  font-weight: 600;
+  letter-spacing: -.015em;
+}
+
+h1 { line-height: 1.1; }
+
+.brand {
+  font-weight: 600;
+}
+
+.nav {
+  gap: 24px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+
+.nav a { padding-block: 10px; }
+
+.lead {
+  font-family: var(--font-reading);
+  font-size: clamp(1.08rem, 1.4vw, 1.28rem);
+  line-height: 1.85;
+  letter-spacing: .01em;
+}
+
+.eyebrow {
+  color: var(--ink-3);
+  letter-spacing: .14em;
+}
+
+.section-head {
+  margin-bottom: clamp(24px, 3.5vw, 40px);
+}
+
+.section-note {
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.footer {
+  font-size: 12.5px;
+}
+
+.footer-meta {
+  letter-spacing: .06em;
+}
+
+/* 当前导航项 */
+.nav a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 6px;
+}
+
+/* ---------- 首页：一屏，圆形头像 + 三颗入口小球 ---------- */
+body.page-home {
+  min-height: 100svh;
+  overflow-x: hidden;
+}
+
+.home-theme-toggle {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 5;
+}
+
+.home-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 88px 24px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.avatar-hub {
+  --avatar-size: clamp(148px, 23vw, 184px);
+  --bubble-size: clamp(56px, 8.4vw, 68px);
+  --orbit-gap: 14px;
+  --orbit-radius: calc(var(--avatar-size) / 2 + var(--bubble-size) / 2 + var(--orbit-gap));
+  --orbit-x: calc(var(--orbit-radius) * .766);
+  --orbit-y: calc(var(--orbit-radius) * .643);
+  --hub-shift: calc((var(--orbit-radius) + (var(--bubble-size) - var(--avatar-size)) / 2) / 2);
+  position: relative;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  isolation: isolate;
+  transform: translateX(calc(var(--hub-shift) * -1));
+}
+
+/* 把头像与右侧扇形小球之间的空白也纳入悬停区，鼠标移向小球时不会中途收起 */
+.avatar-hub::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: calc(50% - var(--orbit-y) - var(--bubble-size) / 2 - 24px);
+  bottom: calc(50% - var(--orbit-y) - var(--bubble-size) / 2 - 24px);
+  left: 50%;
+  right: calc(var(--avatar-size) / 2 - var(--orbit-radius) - var(--bubble-size) / 2 - 24px);
+}
+
+.avatar-link {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.avatar-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--blue-soft);
+  object-fit: cover;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 26px 50px -26px rgba(28, 36, 48, .55);
+  transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s var(--ease);
+}
+
+.avatar-link:hover .avatar-photo,
+.avatar-link:focus-visible .avatar-photo {
+  transform: scale(1.04) rotate(-1.5deg);
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    0 32px 58px -26px rgba(28, 36, 48, .5);
+}
+
+.bubble-menu {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.bubble {
+  --bubble-x: 0px;
+  --bubble-y: 0px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--bubble-size);
+  height: var(--bubble-size);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: clamp(12px, 1vw, 14px);
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 14px 28px -16px rgba(28, 36, 48, .45);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform:
+    translate(-50%, -50%)
+    translate(calc(var(--bubble-x) - 12px), var(--bubble-y))
+    scale(.55);
+  transition:
+    opacity .2s var(--ease),
+    transform .3s cubic-bezier(.2, .8, .2, 1),
+    visibility .2s,
+    background .2s var(--ease),
+    color .2s var(--ease),
+    border-color .2s var(--ease);
+}
+
+.bubble--essay {
+  --bubble-x: var(--orbit-x);
+  --bubble-y: calc(var(--orbit-y) * -1);
+  color: var(--blue);
+}
+.bubble--projects {
+  --bubble-x: var(--orbit-radius);
+  --bubble-y: 0px;
+  color: var(--orange);
+}
+.bubble--add {
+  --bubble-x: var(--orbit-x);
+  --bubble-y: var(--orbit-y);
+  color: var(--ink-2);
+  border-style: dashed;
+}
+
+.avatar-hub:hover .bubble,
+.avatar-hub:focus-within .bubble {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform:
+    translate(-50%, -50%)
+    translate(var(--bubble-x), var(--bubble-y))
+    scale(1);
+}
+.avatar-hub:hover .bubble--projects,
+.avatar-hub:focus-within .bubble--projects { transition-delay: .05s; }
+.avatar-hub:hover .bubble--add,
+.avatar-hub:focus-within .bubble--add { transition-delay: .1s; }
+
+.bubble--essay:hover,
+.bubble--essay:focus-visible {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--on-blue);
+}
+.bubble--projects:hover,
+.bubble--projects:focus-visible {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--on-accent);
+}
+.bubble--add:hover,
+.bubble--add:focus-visible {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.bubble-hint {
+  position: absolute;
+  top: calc(100% + 36px);
+  left: calc(50% + var(--hub-shift));
+  width: max-content;
+  max-width: min(80vw, 320px);
+  margin: 0;
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity .2s var(--ease), transform .2s var(--ease), visibility .2s;
+}
+
+.bubble-hint.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* 触屏与窄屏没有 hover：小球常驻显示 */
+@media (hover: none), (pointer: coarse), (max-width: 640px) {
+  .avatar-hub::before { display: none; }
+  .bubble {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform:
+      translate(-50%, -50%)
+      translate(var(--bubble-x), var(--bubble-y))
+      scale(1);
+    transition:
+      background .2s var(--ease),
+      color .2s var(--ease),
+      border-color .2s var(--ease),
+      transform .2s var(--ease);
+  }
+  .bubble:hover, .bubble:focus-visible {
+    transform:
+      translate(-50%, -50%)
+      translate(var(--bubble-x), var(--bubble-y))
+      scale(1.06);
+  }
+}
+
+/* ---------- 个人空间 ---------- */
+.space-head { padding-bottom: clamp(26px, 4vw, 44px); }
+.space-profile {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 28px);
+  margin-top: 18px;
+}
+.space-avatar {
+  flex: none;
+  width: clamp(96px, 12vw, 124px);
+  height: clamp(96px, 12vw, 124px);
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line), 0 18px 36px -22px rgba(28, 36, 48, .5);
+}
+.space-copy { min-width: 0; }
+.space-copy h1 { margin-top: 6px; }
+.space-copy .lead { margin-top: 8px; }
+.space-copy .status { margin-top: 14px; }
+.space-meta {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 24px;
+  max-width: 760px;
+  margin-top: 26px;
+  padding-top: 18px;
+}
+.space-meta > div {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+}
+.space-meta > div > span:first-child {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+.space-meta > div > span:last-child {
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-photo, .bubble, .bubble-hint { transition: none; }
+}
+
+/* ---------- 文章：长篇阅读用宋体，UI 仍用黑体 ---------- */
+.article-head {
+  padding: clamp(44px, 6vw, 84px) 0 clamp(20px, 3vw, 32px);
+}
+
+.article-head h1 {
+  font-size: clamp(2rem, 4.1vw, 3.3rem);
+  line-height: 1.15;
+  letter-spacing: -.02em;
+}
+
+.article-head .lead {
+  margin-top: 14px;
+}
+
+.article-body {
+  font-family: var(--font-reading);
+  font-size: 17px;
+  line-height: 1.95;
+  letter-spacing: .012em;
+}
+
+.article-body h2 {
+  margin: 48px 0 16px;
+  font-size: clamp(1.45rem, 2.1vw, 1.85rem);
+  line-height: 1.4;
+  letter-spacing: -.01em;
+}
+
+.article-body h3 {
+  margin: 32px 0 12px;
+  font-size: 1.24rem;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.article-body > p,
+.article-body > ul > li,
+.article-body > ol > li {
+  font-size: 17px;
+  line-height: 1.95;
+}
+
+.article-body > p + p {
+  margin-top: 18px;
+}
+
+.article-body .lead {
+  font-family: var(--font-reading);
+  font-size: clamp(1.1rem, 1.35vw, 1.24rem);
+  line-height: 1.85;
+  letter-spacing: .01em;
+}
+
+.article-body .callout p:not(.callout-label) {
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+.article-body .table {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.article-body .pager,
+.article-body .article-tags {
+  font-family: var(--font-body);
+  line-height: 1.65;
+}
+
+.toc {
+  margin-top: 24px;
+}
+
+.toc a {
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+/* 文章与案例末尾的标签行 */
+.article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.article-body > .lead + .article-tags {
+  margin-top: 18px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* 案例开头的导语不需要额外上边距；列表页没有目录时保持单列阅读宽度 */
+.article-body > .lead:first-child {
+  margin-top: 0;
+}
+.article-layout.no-toc {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: var(--measure);
+  margin-inline: auto;
+}
+/* 网格子项默认 min-width:auto 会被长代码行撑开，导致手机端整页被放大 */
+.article-layout > * {
+  min-width: 0;
+}
+
+/* 项目页的清单项不是链接，取消悬停位移与底色 */
+.project--static:hover {
+  padding-inline: 8px;
+  background: transparent;
+}
+.project-status {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+/* 案例里的结构示意图与落款 */
+.case-visual svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.article-body .case-quote-note {
+  margin-top: 8px;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.empty-state {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+@media (max-width: 640px) {
+  .nav {
+    gap: 14px;
+  }
+  .home-stage {
+    padding: 72px 16px;
+  }
+  .home-theme-toggle {
+    top: 14px;
+    right: 14px;
+  }
+  .space-profile {
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .space-meta {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .space-meta > div {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .article-head h1 {
+    font-size: clamp(1.85rem, 8.4vw, 2.4rem);
+  }
+  .article-body {
+    font-size: 16.5px;
+    line-height: 1.9;
+  }
+  .article-body > p,
+  .article-body > ul > li,
+  .article-body > ol > li {
+    font-size: 16.5px;
+    line-height: 1.9;
+  }
+  .article-body h2 {
+    margin-top: 36px;
+  }
+  .article-body h3 {
+    margin-top: 26px;
+  }
+  .project--static:hover {
+    padding-inline: 4px;
+  }
+  .project-status {
+    margin-left: 6px;
+  }
+}
+
+@media print {
+  body,
+  .topbar {
+    background-image: none;
+  }
+}

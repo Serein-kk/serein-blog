@@ -1,0 +1,97 @@
+{
+  "title": "Serein_kk",
+  "tagline": "写代码，也写点别的。",
+  "description": "Serein_kk 的个人博客：写代码，写随笔，也把做过的事情记下来。",
+  "author": "Serein_kk",
+  "theme": "light",
+  "brandIcon": "SK",
+  "avatar": "assets/avatar.svg",
+  "nav": [
+    { "key": "home", "label": "主页", "href": "index.html" },
+    { "key": "essays", "label": "随笔", "href": "essays/index.html" },
+    { "key": "projects", "label": "项目", "href": "projects.html" }
+  ],
+  "navCta": { "label": "个人空间", "href": "space.html" },
+  "space": {
+    "eyebrow": "PERSONAL SPACE / 个人空间",
+    "title": "Serein_kk",
+    "lead": "在代码与文字之间来回散步的人。",
+    "status": "现在：维护这个博客",
+    "note": "写代码之外，也在练习把想法讲清楚。",
+    "pull": "写代码，也写点别的。",
+    "paragraphs": [
+      "我是 Serein_kk，一个在代码与文字之间来回散步的人。写代码，也写随笔：把学过的东西记下来，方便下次自己查。",
+      "这个博客是我自己搭的零依赖静态站：Markdown 进，静态页面出，没有数据库，也没有第三方包。读起来应该轻，改起来也应该轻。",
+      "在写代码之外，我在整理自己的网页设计规范 Serein Studio。你现在看到的颜色、字号和页面骨架，都从同一套变量里长出来——这也是这个博客为什么能随时换一套主题。"
+    ],
+    "meta": [
+      { "label": "方向", "value": "前端 · 算法 · 设计" },
+      { "label": "在做", "value": "整理随笔和项目" },
+      { "label": "视觉", "value": "Serein Studio v2.5" }
+    ]
+  },
+  "projects": [
+    {
+      "slug": "serein-blog",
+      "name": "Serein Blog",
+      "summary": "现在你正在看的这个博客：主页、随笔、项目，全是 Markdown 生成的静态页面。",
+      "tags": ["Node.js", "Markdown", "设计系统"],
+      "status": "正在使用",
+      "featured": true
+    },
+    {
+      "slug": "serein-design-system",
+      "name": "Serein Design System",
+      "summary": "给自己写的一套网页设计规范：品牌 DNA、配色与排版、场景布局和上线前检查清单。",
+      "tags": ["HTML / CSS", "设计规范", "文档"],
+      "status": "维护中",
+      "featured": true
+    },
+    {
+      "slug": "personal-blog",
+      "name": "Personal Blog",
+      "summary": "上一版博客：自己动手写的 Markdown 解析器和静态生成器，零第三方依赖。",
+      "tags": ["Node.js", "静态站点", "Markdown"],
+      "status": "历史版本",
+      "featured": true
+    },
+    {
+      "slug": "dfs-algorithm",
+      "name": "DFS Algorithm",
+      "summary": "用深度优先搜索走迷宫的练习，配图、代码和一篇讲原理的笔记。",
+      "tags": ["算法", "可视化"],
+      "status": "学习记录"
+    },
+    {
+      "slug": "bfs-algorithm",
+      "name": "BFS Algorithm",
+      "summary": "广度优先搜索找最短路径，和 DFS 放在一起对照着看。",
+      "tags": ["算法", "队列"],
+      "status": "学习记录"
+    },
+    {
+      "slug": "svg-draw",
+      "name": "SVG Draw",
+      "summary": "用代码一笔一笔画的 SVG：夜景湖面、人物插画，还有一张自画像。",
+      "tags": ["SVG", "插画"],
+      "status": "画着玩"
+    },
+    {
+      "slug": "block-parkour",
+      "name": "Block Parkour",
+      "summary": "一个单文件的横版跑酷小游戏，双击 index.html 就能玩。",
+      "tags": ["HTML5", "小游戏"],
+      "status": "可玩"
+    }
+  ],
+  "caseStudy": {
+    "name": "Serein Design System",
+    "summary": "在套模板和自己瞎调之间，我选了第三条路：把自己喜欢的东西写成一套能被反复使用的规则。",
+    "roles": ["品牌 DNA", "配色与排版", "场景规范", "HTML / CSS"],
+    "background": "旧博客的样式是临时拼出来的，能用，但不像「我」。纸面的底色、墨色的文字、蓝与橙的分工——这些都该有一个稳定的出处，而不是每做一个页面就重新拍一次脑袋。",
+    "approach": "先把想要的感觉写成品牌 DNA，再定亮暗两套主题和字体。然后把页面拆成主页、教程、作品集、Landing、图文卡片五个场景，每个场景给一份布局规范和可以直接改的 HTML 模板。最后用一份检查清单在发布前逐条核对。",
+    "result": "这套规范成了现在这个博客的地基：导航、章节、卡片、文章正文和页脚，都从同一套变量和组件里长出来。改一个颜色变量，整站跟着变；写新页面时，也不用再从零想「这块该长什么样」。",
+    "quote": "先有规则，再有自由。",
+    "note": "也是本站的视觉出处。"
+  }
+}
