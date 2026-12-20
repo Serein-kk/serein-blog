@@ -173,6 +173,15 @@ body.page-home {
   z-index: 5;
 }
 
+/* 全站外壳：首页只显示头像舞台，其余页面只显示正文视图 */
+body.page-home .topbar,
+body.page-home .footer,
+body.page-home #page-view,
+body:not(.page-home) #home-view,
+body:not(.page-home) .home-theme-toggle {
+  display: none;
+}
+
 /* 首页左上角：本地时间与天气（内容由 blog.js 填入，天气来自 Open-Meteo） */
 .home-brief {
   position: fixed;
@@ -260,6 +269,438 @@ body.page-home {
   height: 100%;
 }
 
+/* 首页右侧：生成式轻音乐卡片（点击后才发声，音频由 blog.js 用 Web Audio 播放） */
+.home-music {
+  position: fixed;
+  top: 76px;
+  right: 20px;
+  z-index: 5;
+  display: grid;
+  width: 228px;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 14px 28px -18px rgba(28, 36, 48, .45);
+  text-align: left;
+}
+
+.home-music-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: .06em;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.home-music-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  letter-spacing: .12em;
+}
+
+.home-music-label::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--orange);
+}
+
+.home-music-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.home-music-state::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  transition: background .2s var(--ease);
+}
+
+.home-music.is-playing .home-music-state::before {
+  background: var(--green);
+}
+
+.home-music-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.home-music-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.home-music-cover::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--surface);
+  background: var(--orange);
+}
+
+.home-music-cover svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.home-music-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.home-music-title {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-music-artist {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-music-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease);
+}
+
+.home-music-toggle:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
+}
+
+.home-music-toggle:active {
+  background: var(--surface-active);
+}
+
+.home-music-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.home-music-toggle svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.home-music-toggle .home-music-icon--pause,
+.home-music.is-playing .home-music-toggle .home-music-icon--play {
+  display: none;
+}
+
+.home-music.is-playing .home-music-toggle .home-music-icon--pause {
+  display: block;
+}
+
+.home-music-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  margin-top: 6px;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.3;
+  letter-spacing: .04em;
+  text-align: left;
+  cursor: pointer;
+  transition: color .2s var(--ease);
+}
+
+.home-music-pick:hover {
+  color: var(--ink);
+}
+
+.home-music-pick:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.home-music-count {
+  color: var(--ink-3);
+}
+
+.home-music-pick-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: .06em;
+}
+
+.home-music-pick-label svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+/* 离开首页后，音乐卡片缩成右下角的小播放器，音频本身保持播放 */
+body:not(.page-home) .home-music {
+  top: auto;
+  right: 20px;
+  bottom: 20px;
+}
+
+body:not(.page-home) .home-music-head {
+  display: none;
+}
+
+body:not(.page-home) .home-music-body {
+  margin-top: 0;
+}
+
+/* 首页：选歌弹层 */
+.music-dialog {
+  width: min(720px, calc(100vw - 32px));
+}
+
+.music-dialog .dialog-head {
+  align-items: center;
+  padding: 18px 24px 14px;
+}
+
+.music-dialog .dialog-body {
+  padding: 20px 24px 18px;
+}
+
+.music-dialog-body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+
+.music-now {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.music-now-cover {
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--ink);
+}
+
+.music-now-cover svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.music-now-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.music-now-kicker {
+  color: var(--orange);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: .1em;
+}
+
+.music-now-title {
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.music-now-artist {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.music-list {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.music-item {
+  display: grid;
+  grid-template-columns: 24px 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease);
+}
+
+.music-item:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.music-item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.music-item.is-active {
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  box-shadow: inset 2px 0 0 var(--orange);
+}
+
+.music-item-index {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.music-item.is-active .music-item-index {
+  color: var(--orange);
+}
+
+.music-item-cover {
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--ink);
+}
+
+.music-item-cover svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.music-item-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.music-item-title {
+  overflow: hidden;
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-item.is-active .music-item-title,
+.music-item:hover .music-item-title {
+  color: var(--ink);
+}
+
+.music-item-artist {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-dialog .dialog-foot {
+  align-items: center;
+}
+
+.music-dialog-toggle {
+  gap: 7px;
+}
+
+.music-dialog-toggle svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.music-dialog-toggle .music-dialog-icon--pause,
+.music-dialog.is-playing .music-dialog-toggle .music-dialog-icon--play {
+  display: none;
+}
+
+.music-dialog.is-playing .music-dialog-toggle .music-dialog-icon--pause {
+  display: block;
+}
+
 .home-stage {
   position: relative;
   z-index: 1;
@@ -274,11 +715,15 @@ body.page-home {
   position: fixed;
   inset: 0;
   z-index: 0;
-  display: block;
+  display: none;
   width: 100%;
   height: 100%;
   mix-blend-mode: screen;
   pointer-events: none;
+}
+
+body.page-home .trail-canvas {
+  display: block;
 }
 
 .sr-only {
@@ -1101,6 +1546,83 @@ button.contact-action.is-copied {
   .home-brief-weather {
     font-size: 12px;
   }
+  .home-music {
+    top: auto;
+    right: 14px;
+    bottom: 14px;
+    width: 190px;
+    padding: 8px 11px 10px;
+  }
+  .home-music-head {
+    font-size: 9.5px;
+  }
+  .home-music-cover {
+    width: 34px;
+    height: 34px;
+  }
+  .home-music-cover svg {
+    width: 100%;
+    height: 100%;
+  }
+  .home-music-title {
+    font-size: 15px;
+  }
+  .home-music-artist {
+    display: none;
+  }
+  .home-music-toggle {
+    width: 44px;
+    height: 44px;
+  }
+  .home-music-pick {
+    min-height: 44px;
+  }
+  body:not(.page-home) .home-music {
+    right: 14px;
+    bottom: 14px;
+  }
+  .music-dialog {
+    width: calc(100vw - 32px);
+  }
+  .music-dialog .dialog-head {
+    padding: 16px 18px 12px;
+  }
+  .music-dialog .dialog-body {
+    padding: 16px 18px 14px;
+  }
+  .music-dialog-body {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .music-now {
+    grid-template-columns: 86px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+  .music-now-cover {
+    width: 86px;
+  }
+  .music-now-kicker {
+    font-size: 9.5px;
+  }
+  .music-now-title {
+    font-size: 20px;
+  }
+  .music-item {
+    grid-template-columns: 22px 34px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .music-item-cover {
+    width: 34px;
+    height: 34px;
+  }
+  .music-item-title {
+    font-size: 16px;
+  }
+  .music-dialog .dialog-foot {
+    padding: 12px 18px 16px;
+  }
   .space-profile {
     align-items: flex-start;
     gap: 16px;
@@ -1213,6 +1735,9 @@ button.contact-action.is-copied {
     display: none;
   }
   .home-brief {
+    display: none;
+  }
+  .home-music {
     display: none;
   }
   .contact-action {

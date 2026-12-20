@@ -5,6 +5,17 @@
   "author": "Serein_kk",
   "theme": "light",
   "brandIcon": "SK",
+  "music": {
+    "title": "纸页间",
+    "artist": "Serein Studio",
+    "playlist": [
+      { "title": "如果呢", "artist": "郑润泽", "src": "assets/audio/if-only.mp3", "preset": "paper" },
+      { "title": "还是会想你", "artist": "林达浪 / h3R3", "src": "assets/audio/still-miss-you.mp3", "preset": "pool" },
+      { "title": "我只能离开", "artist": "颜人中", "src": "assets/audio/i-can-only-leave.mp3", "preset": "stairs" },
+      { "title": "把回忆拼好给你", "artist": "王贰浪", "src": "assets/audio/put-memories-together.mp3", "preset": "pieces" },
+      { "title": "罗生门（Follow）", "artist": "梨冻紧 / Wiz_H张子豪", "src": "assets/audio/rashomon-follow.mp3", "preset": "garden" }
+    ]
+  },
   "avatar": "assets/aa336d98c7141900dc902fe27bbcb957.jpg",
   "nav": [
     { "key": "home", "label": "主页", "href": "index.html" },

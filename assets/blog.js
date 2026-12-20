@@ -2,9 +2,10 @@
 (function () {
   'use strict';
 
+  var homeBriefStarted = false;
+
   /* 首页光标光痕：沿光标移动轨迹留下一道会淡出的暖光 */
   (function initCursorTrail() {
-    if (!document.body || !document.body.classList.contains('page-home')) return;
     if (!window.matchMedia) return;
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -140,6 +141,7 @@
     }
 
     window.addEventListener('pointermove', function (event) {
+      if (!document.body || !document.body.classList.contains('page-home')) return;
       if (event.pointerType === 'touch') return;
       var now = performance.now();
       var batch = event.getCoalescedEvents ? event.getCoalescedEvents() : null;
@@ -154,9 +156,11 @@
   })();
 
   /* 首页左上角：本地时间与天气（天气数据来自 Open-Meteo，免 key） */
-  (function initHomeBrief() {
+  function initHomeBrief() {
+    if (homeBriefStarted) return;
     var widget = document.querySelector('[data-home-brief]');
     if (!widget) return;
+    homeBriefStarted = true;
     var timeEl = widget.querySelector('[data-brief-time]');
     var dateEl = widget.querySelector('[data-brief-date]');
     var weatherEl = widget.querySelector('[data-brief-weather]');
@@ -341,6 +345,530 @@
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) renderClock();
     });
+  }
+
+  /* 首页右侧：背景音乐（支持音频文件与 Web Audio 生成曲目，点击后才发声） */
+  (function initHomeMusic() {
+    var widget = document.querySelector('[data-home-music]');
+    if (!widget) return;
+    var toggle = widget.querySelector('[data-music-toggle]');
+    var stateEl = widget.querySelector('[data-music-state]');
+    var titleEl = widget.querySelector('[data-music-title]');
+    var artistEl = widget.querySelector('[data-music-artist]');
+    var coverEl = widget.querySelector('[data-music-cover]');
+    var countEl = widget.querySelector('[data-music-count]');
+    if (!toggle || !stateEl || !titleEl || !artistEl || !coverEl) return;
+    var AudioCtor = window.AudioContext || window.webkitAudioContext;
+
+    var dialog = document.getElementById('music-dialog');
+    var toggles = [toggle];
+    var dialogToggleLabel = null;
+    var nowCover = null;
+    var nowTitle = null;
+    var nowArtist = null;
+    var trackButtons = [];
+    if (dialog) {
+      var dialogToggle = dialog.querySelector('[data-music-toggle]');
+      dialogToggleLabel = dialog.querySelector('[data-music-toggle-label]');
+      nowCover = dialog.querySelector('[data-music-now-cover]');
+      nowTitle = dialog.querySelector('[data-music-now-title]');
+      nowArtist = dialog.querySelector('[data-music-now-artist]');
+      if (dialogToggle) toggles.push(dialogToggle);
+      trackButtons = Array.prototype.slice.call(dialog.querySelectorAll('[data-music-track]'));
+    }
+
+    var CHORD_STEPS = 8;
+    var LOOKAHEAD = 3.2;
+    var PRESETS = {
+      paper: {
+        tempo: 66,
+        chords: [
+          [174.61, 220, 261.63, 329.63, 392],
+          [146.83, 174.61, 220, 261.63, 329.63],
+          [116.54, 146.83, 174.61, 220, 293.66],
+          [130.81, 164.81, 196, 220, 293.66]
+        ],
+        melody: [
+          [4, null, 2, 3, null, 1, 2, null],
+          [3, null, 1, 2, null, 0, 1, null],
+          [2, null, 4, 3, null, 2, 1, null],
+          [3, null, 2, 1, null, 0, null, 2]
+        ],
+        scale: [349.23, 392, 440, 523.25, 587.33],
+        noteWave: 'triangle',
+        padFilter: 1300,
+        melodyFilter: 2600,
+        delayTime: 0.42,
+        feedback: 0.26,
+        wet: 0.22,
+        master: 0.7
+      },
+      stairs: {
+        tempo: 74,
+        chords: [
+          [130.81, 196, 246.94, 293.66, 329.63],
+          [110, 164.81, 196, 246.94, 329.63],
+          [87.31, 146.83, 174.61, 220, 261.63],
+          [98, 146.83, 196, 246.94, 329.63]
+        ],
+        melody: [
+          [4, null, 3, 2, null, 4, 1, null],
+          [2, null, 4, 3, null, 1, 2, null],
+          [1, null, 3, 4, null, 2, 1, null],
+          [0, null, 2, 3, null, 4, 2, null]
+        ],
+        scale: [329.63, 392, 440, 493.88, 587.33],
+        noteWave: 'sine',
+        padFilter: 1600,
+        melodyFilter: 3100,
+        delayTime: 0.36,
+        feedback: 0.22,
+        wet: 0.18,
+        master: 0.68
+      },
+      pool: {
+        tempo: 58,
+        chords: [
+          [146.83, 174.61, 220, 261.63, 329.63],
+          [116.54, 146.83, 174.61, 220, 293.66],
+          [98, 146.83, 174.61, 220, 261.63],
+          [110, 146.83, 196, 220, 293.66]
+        ],
+        melody: [
+          [4, null, 2, 1, null, 3, null, 2],
+          [3, null, 1, 0, null, 2, 1, null],
+          [2, null, 3, 4, null, 1, 0, null],
+          [1, null, 0, 2, null, 3, 2, null]
+        ],
+        scale: [293.66, 349.23, 392, 440, 523.25],
+        noteWave: 'sine',
+        padFilter: 1100,
+        melodyFilter: 2300,
+        delayTime: 0.52,
+        feedback: 0.3,
+        wet: 0.25,
+        master: 0.64
+      },
+      garden: {
+        tempo: 78,
+        chords: [
+          [130.81, 196, 246.94, 293.66, 392],
+          [87.31, 146.83, 174.61, 220, 261.63],
+          [110, 164.81, 196, 220, 261.63],
+          [98, 146.83, 196, 246.94, 329.63]
+        ],
+        melody: [
+          [0, null, 2, 3, null, 4, 2, null],
+          [1, null, 3, 2, null, 4, null, 3],
+          [2, null, 4, 3, null, 2, 1, null],
+          [0, null, 1, 2, null, 3, 4, null]
+        ],
+        scale: [261.63, 293.66, 329.63, 392, 440],
+        noteWave: 'triangle',
+        padFilter: 1700,
+        melodyFilter: 3200,
+        delayTime: 0.34,
+        feedback: 0.18,
+        wet: 0.16,
+        master: 0.66
+      }
+    };
+    var PRESET_ORDER = ['paper', 'stairs', 'pool', 'garden'];
+    var tracks = [];
+    Array.prototype.forEach.call(trackButtons, function (button) {
+      var cover = button.querySelector('.music-item-cover');
+      var rawSrc = button.getAttribute('data-music-src') || '';
+      var src = rawSrc;
+      if (rawSrc) {
+        try {
+          src = new URL(rawSrc, document.baseURI).href;
+        } catch (error) {
+          src = rawSrc;
+        }
+      }
+      tracks.push({
+        title: button.getAttribute('data-music-title') || '',
+        artist: button.getAttribute('data-music-artist') || '',
+        preset: button.getAttribute('data-music-preset') || '',
+        src: src,
+        cover: cover ? cover.innerHTML : ''
+      });
+    });
+    if (!tracks.length) {
+      tracks.push({
+        title: titleEl.textContent.trim(),
+        artist: artistEl.textContent.trim(),
+        preset: 'paper',
+        src: '',
+        cover: coverEl.innerHTML
+      });
+    }
+    var activeIndex = 0;
+    var activePreset = PRESETS.paper;
+    var ctx = null;
+    var master = null;
+    var padBus = null;
+    var melodyBus = null;
+    var timer = 0;
+    var nextTime = 0;
+    var step = 0;
+    var playing = false;
+    var audioEl = null;
+
+    function stepDuration() {
+      return 60 / activePreset.tempo / 2;
+    }
+
+    function twoDigits(value) {
+      return value < 10 ? '0' + value : String(value);
+    }
+
+    function presetFor(track, index) {
+      return PRESETS[track.preset] || PRESETS[PRESET_ORDER[index % PRESET_ORDER.length]] || PRESETS.paper;
+    }
+
+    function updateState(state, active) {
+      stateEl.textContent = state;
+      Array.prototype.forEach.call(toggles, function (button) {
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        button.setAttribute('aria-label', active ? '暂停背景音乐' : '播放背景音乐');
+      });
+      if (dialogToggleLabel) dialogToggleLabel.textContent = active ? '暂停' : '播放';
+      widget.classList.toggle('is-playing', active);
+      if (dialog) dialog.classList.toggle('is-playing', active);
+    }
+
+    function applyCurrent(index) {
+      activeIndex = index;
+      var track = tracks[index] || tracks[0];
+      activePreset = presetFor(track, index);
+      titleEl.textContent = track.title;
+      artistEl.textContent = track.artist;
+      if (track.cover) {
+        coverEl.innerHTML = track.cover;
+        if (nowCover) nowCover.innerHTML = track.cover;
+      }
+      if (countEl) countEl.textContent = twoDigits(index + 1) + ' / ' + twoDigits(tracks.length);
+      if (nowTitle) nowTitle.textContent = track.title;
+      if (nowArtist) nowArtist.textContent = track.artist;
+      Array.prototype.forEach.call(trackButtons, function (button, buttonIndex) {
+        var isActive = buttonIndex === index;
+        button.classList.toggle('is-active', isActive);
+        if (isActive) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
+      });
+    }
+
+    function openMusicDialog() {
+      if (!dialog) return;
+      if (typeof dialog.showModal === 'function') {
+        if (!dialog.open) dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+    }
+
+    function createMix(audio, preset) {
+      var masterGain = audio.createGain();
+      masterGain.gain.setValueAtTime(0.0001, audio.currentTime);
+      masterGain.gain.linearRampToValueAtTime(preset.master, audio.currentTime + 0.9);
+
+      var compressor = audio.createDynamicsCompressor();
+      compressor.threshold.value = -18;
+      compressor.knee.value = 20;
+      compressor.ratio.value = 3;
+      compressor.attack.value = 0.01;
+      compressor.release.value = 0.25;
+      masterGain.connect(compressor);
+      compressor.connect(audio.destination);
+
+      var padFilter = audio.createBiquadFilter();
+      padFilter.type = 'lowpass';
+      padFilter.frequency.value = preset.padFilter;
+      padFilter.Q.value = 0.5;
+      padFilter.connect(masterGain);
+
+      var melodyFilter = audio.createBiquadFilter();
+      melodyFilter.type = 'lowpass';
+      melodyFilter.frequency.value = preset.melodyFilter;
+      melodyFilter.Q.value = 0.5;
+      melodyFilter.connect(masterGain);
+
+      var delay = audio.createDelay(1.5);
+      delay.delayTime.value = preset.delayTime;
+      var feedback = audio.createGain();
+      feedback.gain.value = preset.feedback;
+      var delayTone = audio.createBiquadFilter();
+      delayTone.type = 'lowpass';
+      delayTone.frequency.value = 1800;
+      var wet = audio.createGain();
+      wet.gain.value = preset.wet;
+
+      var padSend = audio.createGain();
+      padSend.gain.value = 0.22;
+      padSend.connect(delay);
+      var melodySend = audio.createGain();
+      melodySend.gain.value = 0.5;
+      melodySend.connect(delay);
+      delay.connect(delayTone);
+      delayTone.connect(feedback);
+      feedback.connect(delay);
+      delayTone.connect(wet);
+      wet.connect(masterGain);
+
+      var pBus = audio.createGain();
+      pBus.connect(padFilter);
+      pBus.connect(padSend);
+      var mBus = audio.createGain();
+      mBus.connect(melodyFilter);
+      mBus.connect(melodySend);
+
+      return { master: masterGain, padBus: pBus, melodyBus: mBus };
+    }
+
+    function schedulePad(freqs, when) {
+      var hold = stepDuration() * CHORD_STEPS;
+      var attack = 1.5;
+      var release = 2.0;
+      var peak = 0.10 / Math.sqrt(freqs.length);
+      for (var i = 0; i < freqs.length; i++) {
+        var at = when + i * 0.04;
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = i < 2 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freqs[i], at);
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.linearRampToValueAtTime(peak, at + attack);
+        gain.gain.setValueAtTime(peak, at + hold);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + hold + release);
+        osc.connect(gain);
+        gain.connect(padBus);
+        osc.start(at);
+        osc.stop(at + hold + release + 0.1);
+      }
+    }
+
+    function scheduleNote(freq, when) {
+      var osc = ctx.createOscillator();
+      var sub = ctx.createOscillator();
+      var subGain = ctx.createGain();
+      var gain = ctx.createGain();
+      osc.type = activePreset.noteWave || 'triangle';
+      osc.frequency.setValueAtTime(freq, when);
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(freq * 2, when);
+      subGain.gain.value = 0.12;
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.linearRampToValueAtTime(0.08, when + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 2.4);
+      osc.connect(gain);
+      sub.connect(subGain);
+      subGain.connect(gain);
+      gain.connect(melodyBus);
+      osc.start(when);
+      sub.start(when);
+      osc.stop(when + 2.5);
+      sub.stop(when + 2.5);
+    }
+
+    function scheduleStep(index, when) {
+      var chordIndex = Math.floor(index / CHORD_STEPS) % activePreset.chords.length;
+      var within = index % CHORD_STEPS;
+      if (within === 0) schedulePad(activePreset.chords[chordIndex], when);
+      var note = activePreset.melody[chordIndex][within];
+      if (note !== null && note !== undefined) scheduleNote(activePreset.scale[note], when);
+    }
+
+    function tick() {
+      if (!ctx) return;
+      if (nextTime < ctx.currentTime - 1) nextTime = ctx.currentTime + 0.05;
+      var stepSize = stepDuration();
+      var guard = 0;
+      while (nextTime < ctx.currentTime + LOOKAHEAD && guard < 40) {
+        scheduleStep(step, nextTime);
+        nextTime += stepSize;
+        step += 1;
+        guard += 1;
+      }
+    }
+
+    function stopTrack() {
+      if (!audioEl) return;
+      var el = audioEl;
+      audioEl = null;
+      try {
+        el.pause();
+        el.removeAttribute('src');
+        el.load();
+      } catch (error) {
+        /* 已释放或浏览器不支持 */
+      }
+    }
+
+    function handleTrackEnded() {
+      if (!playing || !audioEl) return;
+      var track = tracks[activeIndex] || tracks[0];
+      if (!track || !track.src || tracks.length < 2) {
+        try {
+          audioEl.currentTime = 0;
+          var replay = audioEl.play();
+          if (replay && replay.catch) replay.catch(function () {});
+        } catch (error) {
+          /* 忽略单曲重播失败 */
+        }
+        return;
+      }
+      stopTrack();
+      applyCurrent((activeIndex + 1) % tracks.length);
+      try {
+        startAudio();
+      } catch (error) {
+        playing = false;
+        updateState('NO AUDIO', false);
+      }
+    }
+
+    function handleTrackError() {
+      if (!audioEl) return;
+      playing = false;
+      updateState('NO AUDIO', false);
+    }
+
+    function startAudio() {
+      var track = tracks[activeIndex] || tracks[0];
+      if (track && track.src) {
+        if (audioEl && audioEl._trackIndex !== activeIndex) stopTrack();
+        if (!audioEl) {
+          audioEl = new window.Audio();
+          audioEl.preload = 'metadata';
+          audioEl.src = track.src;
+          audioEl._trackIndex = activeIndex;
+          audioEl.addEventListener('ended', handleTrackEnded);
+          audioEl.addEventListener('error', handleTrackError);
+        }
+        var expected = audioEl;
+        var playPromise = audioEl.play();
+        if (playPromise && playPromise.catch) {
+          playPromise.catch(function (error) {
+            if (audioEl !== expected) return;
+            if (error && error.name === 'AbortError') return;
+            handleTrackError();
+          });
+        }
+        return;
+      }
+      if (!AudioCtor) throw new Error('AudioContext unavailable');
+      var audio = new AudioCtor();
+      var mix = createMix(audio, activePreset);
+      ctx = audio;
+      master = mix.master;
+      padBus = mix.padBus;
+      melodyBus = mix.melodyBus;
+      step = 0;
+      nextTime = audio.currentTime + 0.18;
+      if (audio.state === 'suspended' && audio.resume) {
+        var resumed = audio.resume();
+        if (resumed && resumed.catch) resumed.catch(function () {});
+      }
+      tick();
+      timer = window.setInterval(tick, 300);
+    }
+
+    function stopAudio() {
+      stopTrack();
+      window.clearInterval(timer);
+      timer = 0;
+      playing = false;
+      var audio = ctx;
+      var gain = master;
+      ctx = null;
+      master = null;
+      padBus = null;
+      melodyBus = null;
+      if (!audio) return;
+      try {
+        if (gain) {
+          var now = audio.currentTime;
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), now);
+          gain.gain.linearRampToValueAtTime(0.0001, now + 0.15);
+        }
+      } catch (error) {
+        /* 浏览器不支持自动化参数时直接关闭 */
+      }
+      window.setTimeout(function () {
+        try {
+          audio.close();
+        } catch (error) {
+          /* 已关闭或不可用 */
+        }
+      }, 200);
+    }
+
+    function playAudio() {
+      if (playing) return;
+      playing = true;
+      updateState('PLAYING', true);
+      try {
+        startAudio();
+      } catch (error) {
+        playing = false;
+        stopTrack();
+        if (ctx && ctx.close) ctx.close();
+        ctx = null;
+        master = null;
+        padBus = null;
+        melodyBus = null;
+        window.clearInterval(timer);
+        timer = 0;
+        updateState('NO AUDIO', false);
+        Array.prototype.forEach.call(toggles, function (button) {
+          button.disabled = true;
+          button.setAttribute('aria-label', '当前浏览器无法播放音乐');
+        });
+      }
+    }
+
+    function pauseAudio() {
+      if (!playing) return;
+      if (audioEl) {
+        audioEl.pause();
+        playing = false;
+        updateState('PAUSED', false);
+        return;
+      }
+      stopAudio();
+      updateState('PAUSED', false);
+    }
+
+    function togglePlayback() {
+      if (playing) pauseAudio();
+      else playAudio();
+    }
+
+    Array.prototype.forEach.call(toggles, function (button) {
+      button.addEventListener('click', togglePlayback);
+    });
+
+    Array.prototype.forEach.call(trackButtons, function (button, index) {
+      button.addEventListener('click', function () {
+        if (index === activeIndex) {
+          if (!playing) playAudio();
+          return;
+        }
+        stopAudio();
+        applyCurrent(index);
+        playAudio();
+      });
+    });
+
+    Array.prototype.forEach.call(widget.querySelectorAll('[data-music-open]'), function (button) {
+      button.addEventListener('click', openMusicDialog);
+    });
+
+    applyCurrent(0);
+    updateState('READY', false);
+    widget.hidden = false;
   })();
 
   function copyWithClipboard(text, done) {
@@ -382,74 +910,417 @@
     button.classList.remove('is-copied');
   }
 
-  var copyButtons = document.querySelectorAll('[data-copy]');
-  Array.prototype.forEach.call(copyButtons, function (button) {
-    button.hidden = false;
-    button.addEventListener('click', function () {
-      var text = button.getAttribute('data-copy') || '';
-      copyWithClipboard(text, function (ok) {
-        button.textContent = ok ? '已复制' : '复制失败';
-        button.setAttribute('aria-label', ok ? '已复制' : '复制失败');
-        button.classList.toggle('is-copied', ok);
-        window.clearTimeout(button._copyTimer);
-        button._copyTimer = window.setTimeout(function () {
-          resetCopyButton(button);
-        }, 1600);
-      });
-    });
+  var pageCleanups = [];
+
+  function closeDialog(dialog) {
+    if (!dialog) return;
+    if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+    else dialog.removeAttribute('open');
+  }
+
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!target || !target.closest) return;
+    var closer = target.closest('[data-dialog-close]');
+    if (closer) {
+      var dialog = closer.closest('dialog');
+      if (dialog) {
+        event.preventDefault();
+        closeDialog(dialog);
+      }
+      return;
+    }
+    if (target.tagName === 'DIALOG' && target.classList.contains('dialog')) closeDialog(target);
   });
 
-  var qrButtons = document.querySelectorAll('[data-qr]');
-  var qrDialog = document.getElementById('qr-dialog');
-  if (qrButtons.length && qrDialog) {
+  function initPageWidgets(scope) {
+    scope = scope || document;
+    var copyButtons = scope.querySelectorAll('[data-copy]');
+    Array.prototype.forEach.call(copyButtons, function (button) {
+      if (button._sereinCopyBound) return;
+      button._sereinCopyBound = true;
+      button.hidden = false;
+      button.addEventListener('click', function () {
+        var text = button.getAttribute('data-copy') || '';
+        copyWithClipboard(text, function (ok) {
+          button.textContent = ok ? '已复制' : '复制失败';
+          button.setAttribute('aria-label', ok ? '已复制' : '复制失败');
+          button.classList.toggle('is-copied', ok);
+          window.clearTimeout(button._copyTimer);
+          button._copyTimer = window.setTimeout(function () {
+            resetCopyButton(button);
+          }, 1600);
+        });
+      });
+    });
+
+    var qrButtons = scope.querySelectorAll('[data-qr]');
+    var qrDialog = document.getElementById('qr-dialog');
+    if (!qrButtons.length || !qrDialog) return;
     var qrImage = qrDialog.querySelector('[data-qr-image]');
     var qrTitle = qrDialog.querySelector('[data-qr-title]');
     var qrNote = qrDialog.querySelector('[data-qr-note]');
     var qrLabel = qrDialog.querySelector('[data-qr-label]');
     var qrValue = qrDialog.querySelector('[data-qr-value]');
     var qrCopy = qrDialog.querySelector('[data-copy]');
+    if (!qrImage || !qrTitle || !qrNote || !qrLabel || !qrValue || !qrCopy) return;
 
-    if (qrImage && qrTitle && qrNote && qrLabel && qrValue && qrCopy) {
-      var openQr = function (button) {
-        var label = button.getAttribute('data-qr-label') || '';
-        var value = button.getAttribute('data-qr-value') || '';
-        qrImage.setAttribute('src', button.getAttribute('data-qr-src') || '');
-        qrImage.setAttribute('alt', label + '二维码');
-        qrTitle.textContent = label + '二维码';
-        qrNote.textContent = button.getAttribute('data-qr-note') || '';
-        qrLabel.textContent = label;
-        qrValue.textContent = value;
-        qrCopy.setAttribute('data-copy', value);
-        qrCopy.setAttribute('data-copy-label', label);
-        resetCopyButton(qrCopy);
-        if (typeof qrDialog.showModal === 'function') {
-          if (!qrDialog.open) qrDialog.showModal();
-        } else {
-          qrDialog.setAttribute('open', '');
-        }
-      };
+    var openQr = function (button) {
+      var label = button.getAttribute('data-qr-label') || '';
+      var value = button.getAttribute('data-qr-value') || '';
+      qrImage.setAttribute('src', button.getAttribute('data-qr-src') || '');
+      qrImage.setAttribute('alt', label + '二维码');
+      qrTitle.textContent = label + '二维码';
+      qrNote.textContent = button.getAttribute('data-qr-note') || '';
+      qrLabel.textContent = label;
+      qrValue.textContent = value;
+      qrCopy.setAttribute('data-copy', value);
+      qrCopy.setAttribute('data-copy-label', label);
+      resetCopyButton(qrCopy);
+      if (typeof qrDialog.showModal === 'function') {
+        if (!qrDialog.open) qrDialog.showModal();
+      } else {
+        qrDialog.setAttribute('open', '');
+      }
+    };
 
-      Array.prototype.forEach.call(qrButtons, function (button) {
-        button.hidden = false;
-        button.addEventListener('click', function () {
-          openQr(button);
+    Array.prototype.forEach.call(qrButtons, function (button) {
+      button.hidden = false;
+      button.addEventListener('click', function () {
+        openQr(button);
+      });
+    });
+  }
+
+  function initCodeCopy(scope) {
+    var figures = (scope || document).querySelectorAll('.code');
+    Array.prototype.forEach.call(figures, function (figure) {
+      var head = figure.querySelector('.code-head');
+      var code = figure.querySelector('pre code') || figure.querySelector('pre');
+      if (!head || !code || head.querySelector('[data-copy-code]')) return;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'copy-btn';
+      button.setAttribute('data-copy-code', '');
+      button.setAttribute('aria-label', '复制代码');
+      button.setAttribute('aria-live', 'polite');
+      button.textContent = '复制';
+      head.appendChild(button);
+      var resetTimer;
+      button.addEventListener('click', function () {
+        copyWithClipboard(code.textContent || '', function (copied) {
+          button.textContent = copied ? '已复制' : '复制失败';
+          button.classList.toggle('is-copied', copied);
+          window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(function () {
+            button.textContent = '复制';
+            button.classList.remove('is-copied');
+          }, 1600);
         });
       });
+    });
+  }
+
+  function initToc(scope) {
+    var tocs = (scope || document).querySelectorAll('.toc');
+    Array.prototype.forEach.call(tocs, function (toc) {
+      var links = [];
+      var targets = [];
+      Array.prototype.forEach.call(toc.querySelectorAll('a[href^="#"]'), function (link) {
+        var href = link.getAttribute('href');
+        var target = href && href.length > 1 ? document.getElementById(href.slice(1)) : null;
+        if (!target) return;
+        links.push(link);
+        targets.push(target);
+      });
+      if (!links.length) return;
+      var header = document.querySelector('.topbar');
+      var ticking = false;
+      function sync() {
+        ticking = false;
+        var offset = (header ? header.getBoundingClientRect().height : 0) + 32;
+        var current = null;
+        for (var i = 0; i < targets.length; i += 1) {
+          if (targets[i].getBoundingClientRect().top <= offset) current = targets[i];
+          else break;
+        }
+        Array.prototype.forEach.call(links, function (link) {
+          if (current && link.getAttribute('href') === '#' + current.id) {
+            link.setAttribute('aria-current', 'location');
+          } else {
+            link.removeAttribute('aria-current');
+          }
+        });
+      }
+      function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(sync);
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', sync);
+      pageCleanups.push(function () {
+        window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', sync);
+      });
+      sync();
+    });
+  }
+
+  function initPageContent(scope) {
+    initCodeCopy(scope);
+    initToc(scope);
+    initPageWidgets(scope);
+  }
+
+  function cleanupPage() {
+    for (var i = 0; i < pageCleanups.length; i += 1) {
+      try {
+        pageCleanups[i]();
+      } catch (error) {
+        /* 页面自己的清理失败不应阻断换页 */
+      }
+    }
+    pageCleanups.length = 0;
+  }
+
+  function initBubbleHint() {
+    var add = document.querySelector('[data-bubble-add]');
+    var hint = document.querySelector('[data-bubble-hint]');
+    if (!add || !hint) return;
+    var timer;
+    add.addEventListener('click', function (event) {
+      hint.textContent = '之后可以从这里添加更多入口。';
+      hint.classList.add('is-visible');
+      if (event.detail > 0) add.blur();
+      window.clearTimeout(timer);
+      timer = window.setTimeout(function () {
+        hint.classList.remove('is-visible');
+      }, 2600);
+    });
+  }
+
+  function absolutizePersistent() {
+    var areas = document.querySelectorAll('.topbar, .footer, #home-view');
+    Array.prototype.forEach.call(areas, function (area) {
+      Array.prototype.forEach.call(area.querySelectorAll('a[href]'), function (link) {
+        var raw = link.getAttribute('href');
+        if (!raw || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(raw)) return;
+        try {
+          link.setAttribute('href', new URL(raw, document.baseURI).href);
+        } catch (error) {
+          /* 保留原始相对地址 */
+        }
+      });
+      Array.prototype.forEach.call(area.querySelectorAll('img[src]'), function (image) {
+        var raw = image.getAttribute('src');
+        if (!raw || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(raw)) return;
+        try {
+          image.setAttribute('src', new URL(raw, document.baseURI).href);
+        } catch (error) {
+          /* 保留原始相对地址 */
+        }
+      });
+    });
+  }
+
+  function syncActiveNav(doc) {
+    var active = doc.querySelector('.topbar [data-nav-key][aria-current="page"]');
+    var activeKey = active ? active.getAttribute('data-nav-key') : '';
+    var links = document.querySelectorAll('.topbar [data-nav-key]');
+    Array.prototype.forEach.call(links, function (link) {
+      if (activeKey && link.getAttribute('data-nav-key') === activeKey) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function syncBrand(doc, url) {
+    var persistent = document.querySelector('.topbar .brand');
+    var next = doc.querySelector('.topbar .brand');
+    if (!persistent || !next) return;
+    var href = next.getAttribute('href') || '';
+    if (!href) return;
+    if (href.charAt(0) === '#') {
+      persistent.setAttribute('href', href);
+      return;
+    }
+    try {
+      persistent.setAttribute('href', new URL(href, url.href).href);
+    } catch (error) {
+      persistent.setAttribute('href', href);
     }
   }
 
-  var add = document.querySelector('[data-bubble-add]');
-  var hint = document.querySelector('[data-bubble-hint]');
-  if (!add || !hint) return;
+  function syncMeta(doc) {
+    if (doc.title) document.title = doc.title;
+    var pairs = [
+      'meta[name="description"]',
+      'meta[property="og:title"]',
+      'meta[property="og:description"]'
+    ];
+    for (var i = 0; i < pairs.length; i += 1) {
+      var next = doc.querySelector(pairs[i]);
+      var current = document.querySelector(pairs[i]);
+      if (!next || !current) continue;
+      current.setAttribute('content', next.getAttribute('content') || '');
+    }
+    var nextRobots = doc.querySelector('meta[name="robots"]');
+    var currentRobots = document.querySelector('meta[name="robots"]');
+    if (nextRobots) {
+      if (!currentRobots) {
+        currentRobots = document.createElement('meta');
+        currentRobots.setAttribute('name', 'robots');
+        document.head.appendChild(currentRobots);
+      }
+      currentRobots.setAttribute('content', nextRobots.getAttribute('content') || '');
+    } else if (currentRobots) {
+      currentRobots.remove();
+    }
+  }
 
-  var timer;
-  add.addEventListener('click', function (event) {
-    hint.textContent = '之后可以从这里添加更多入口。';
-    hint.classList.add('is-visible');
-    if (event.detail > 0) add.blur();
-    window.clearTimeout(timer);
-    timer = window.setTimeout(function () {
-      hint.classList.remove('is-visible');
-    }, 2600);
-  });
+  function syncHomeHeading(isHome) {
+    var heading = document.querySelector('[data-home-heading]');
+    if (!heading) return;
+    var tag = isHome ? 'h1' : 'span';
+    if (heading.tagName.toLowerCase() === tag) return;
+    var replacement = document.createElement(tag);
+    replacement.className = heading.className;
+    replacement.setAttribute('data-home-heading', '');
+    while (heading.firstChild) replacement.appendChild(heading.firstChild);
+    heading.parentNode.replaceChild(replacement, heading);
+  }
+
+  function initRouter() {
+    if (!window.history || !history.pushState || !window.fetch || !window.DOMParser) return;
+    if (location.protocol === 'file:') return;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+    var contentKey = location.pathname + location.search;
+    var navToken = 0;
+    var scrollMemory = {};
+
+    function closeMobileNav() {
+      var toggle = document.querySelector('.topbar [data-nav-toggle]');
+      if (toggle && toggle.getAttribute('aria-expanded') === 'true') toggle.click();
+    }
+
+    function scrollToHash(hash) {
+      if (!hash || hash.length < 2) return false;
+      var id = hash.slice(1);
+      try {
+        id = decodeURIComponent(id);
+      } catch (error) {
+        /* 保留原始 id */
+      }
+      var target = document.getElementById(id);
+      if (!target) return false;
+      target.scrollIntoView();
+      return true;
+    }
+
+    function applyRoute(doc, url, push) {
+      var nextView = doc.getElementById('page-view');
+      var pageView = document.getElementById('page-view');
+      if (!nextView || !pageView) return false;
+      var targetKey = url.pathname + url.search;
+      var previousKey = contentKey;
+      cleanupPage();
+      absolutizePersistent();
+      pageView.innerHTML = nextView.innerHTML;
+      document.body.classList.toggle('page-home', doc.body.classList.contains('page-home'));
+      syncHomeHeading(doc.body.classList.contains('page-home'));
+      contentKey = targetKey;
+      syncActiveNav(doc);
+      syncBrand(doc, url);
+      syncMeta(doc);
+      initPageContent(pageView);
+      if (doc.body.classList.contains('page-home')) initHomeBrief();
+      if (push) {
+        scrollMemory[previousKey] = window.scrollY;
+        scrollMemory[targetKey] = 0;
+        try {
+          history.pushState({}, '', url.pathname + url.search + url.hash);
+        } catch (error) {
+          window.location.href = url.href;
+          return true;
+        }
+      }
+      var restored = false;
+      if (url.hash) restored = scrollToHash(url.hash);
+      if (!restored) {
+        var saved = scrollMemory[targetKey];
+        if (!push && typeof saved === 'number') window.scrollTo(0, saved);
+        else window.scrollTo(0, 0);
+      }
+      return true;
+    }
+
+    function load(url, push) {
+      var token = ++navToken;
+      if (push) closeMobileNav();
+      window.fetch(url.href, { headers: { Accept: 'text/html' } })
+        .then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.text();
+        })
+        .then(function (html) {
+          if (token !== navToken) return;
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          if (!applyRoute(doc, url, push)) {
+            window.location.href = url.href;
+          }
+        })
+        .catch(function () {
+          if (token !== navToken) return;
+          window.location.href = url.href;
+        });
+    }
+
+    document.addEventListener('click', function (event) {
+      if (event.defaultPrevented) return;
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      var link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+      if (!link) return;
+      if (link.hasAttribute('download') || link.hasAttribute('data-no-router')) return;
+      if (link.target && link.target !== '_self') return;
+      var href = link.getAttribute('href');
+      if (!href || href.charAt(0) === '#') return;
+      var url;
+      try {
+        url = new URL(href, document.baseURI);
+      } catch (error) {
+        return;
+      }
+      if (url.origin !== location.origin) return;
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+      if (url.pathname === location.pathname && url.search === location.search) return;
+      if (!/\.html?$/i.test(url.pathname) && !/\/$/.test(url.pathname)) return;
+      event.preventDefault();
+      load(url, true);
+    });
+
+    window.addEventListener('popstate', function () {
+      var url = new URL(location.href);
+      var targetKey = url.pathname + url.search;
+      if (targetKey === contentKey) {
+        var handled = false;
+        if (url.hash) handled = scrollToHash(url.hash);
+        if (!handled) {
+          var saved = scrollMemory[targetKey];
+          window.scrollTo(0, typeof saved === 'number' ? saved : 0);
+        }
+        return;
+      }
+      scrollMemory[contentKey] = window.scrollY;
+      load(url, false);
+    });
+  }
+
+  initPageWidgets(document);
+  initBubbleHint();
+  if (document.body && document.body.classList.contains('page-home')) initHomeBrief();
+  initRouter();
 })();
