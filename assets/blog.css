@@ -4,9 +4,16 @@
    基于 Serein Studio (MIT) · © 2026 Serein_kk
    ============================================================ */
 
+/* 跨文档页面切换（渐进增强）：支持的浏览器里，换页像翻同一张纸 */
+@view-transition {
+  navigation: auto;
+}
+
 /* ---------- 主题：暖纸 · 墨色 · 深墨蓝 · 陶橙 ---------- */
 :root {
   --paper-texture: url("paper-texture.svg");
+  --trail-core: 255, 250, 236;
+  --trail-halo: 255, 196, 110;
   --paper: #F2E9D7;
   --surface: #FBF7EE;
   --surface-2: #ECE2CF;
@@ -45,6 +52,8 @@
 
 [data-theme="dark"] {
   --paper-texture: url("paper-texture-dark.svg");
+  --trail-core: 255, 230, 186;
+  --trail-halo: 255, 164, 80;
   --paper: #12161D;
   --surface: #191F28;
   --surface-2: #212833;
@@ -166,10 +175,23 @@ body.page-home {
 
 .home-stage {
   position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   min-height: 100svh;
   padding: 88px 24px;
+}
+
+/* 光标轨迹光痕：画布由 blog.js 在首页按需创建，颜色来自 --trail-core / --trail-halo */
+.trail-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
 }
 
 .sr-only {
@@ -227,8 +249,9 @@ body.page-home {
   border-radius: 50%;
   background: var(--blue-soft);
   object-fit: cover;
+  view-transition-name: avatar;
   box-shadow:
-    0 0 0 1px var(--line),
+    0 0 0 2px var(--line),
     0 26px 50px -26px rgba(28, 36, 48, .55);
   transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s var(--ease);
 }
@@ -237,7 +260,7 @@ body.page-home {
 .avatar-link:focus-visible .avatar-photo {
   transform: scale(1.04) rotate(-1.5deg);
   box-shadow:
-    0 0 0 1px var(--line-strong),
+    0 0 0 2px var(--line-strong),
     0 32px 58px -26px rgba(28, 36, 48, .5);
 }
 
@@ -259,7 +282,7 @@ body.page-home {
   width: var(--bubble-size);
   height: var(--bubble-size);
   padding: 0;
-  border: 1px solid var(--line-strong);
+  border: 2px solid var(--line-strong);
   border-radius: 50%;
   background: var(--surface);
   color: var(--ink);
@@ -289,16 +312,22 @@ body.page-home {
 .bubble--essay {
   --bubble-x: var(--orbit-x);
   --bubble-y: calc(var(--orbit-y) * -1);
+  --peek-x: 5px;
+  --peek-y: -4px;
   color: var(--blue);
 }
 .bubble--projects {
   --bubble-x: var(--orbit-radius);
   --bubble-y: 0px;
+  --peek-x: 6px;
+  --peek-y: 0px;
   color: var(--orange);
 }
 .bubble--add {
   --bubble-x: var(--orbit-x);
   --bubble-y: var(--orbit-y);
+  --peek-x: 5px;
+  --peek-y: 4px;
   color: var(--ink-2);
   border-style: dashed;
 }
@@ -312,11 +341,54 @@ body.page-home {
     translate(-50%, -50%)
     translate(var(--bubble-x), var(--bubble-y))
     scale(1);
+  transition:
+    opacity .18s var(--ease),
+    transform .5s cubic-bezier(.34, 1.56, .64, 1),
+    visibility .18s,
+    background .2s var(--ease),
+    color .2s var(--ease),
+    border-color .2s var(--ease);
 }
 .avatar-hub:hover .bubble--projects,
-.avatar-hub:focus-within .bubble--projects { transition-delay: .05s; }
+.avatar-hub:focus-within .bubble--projects { transition-delay: 0s, .07s, 0s, 0s, 0s, 0s; }
 .avatar-hub:hover .bubble--add,
-.avatar-hub:focus-within .bubble--add { transition-delay: .1s; }
+.avatar-hub:focus-within .bubble--add { transition-delay: 0s, .14s, 0s, 0s, 0s, 0s; }
+
+/* 悬停设备上小球默认隐藏：每隔几秒轻轻探出再收回，提示这里可以交互 */
+@media (hover: hover) and (pointer: fine) and (min-width: 641px) and (prefers-reduced-motion: no-preference) {
+  .avatar-hub:not(:hover):not(:focus-within) .bubble {
+    animation: bubble-peek 7s cubic-bezier(.4, 0, .2, 1) infinite;
+  }
+  .avatar-hub:not(:hover):not(:focus-within) .bubble--projects {
+    animation-delay: .12s;
+  }
+  .avatar-hub:not(:hover):not(:focus-within) .bubble--add {
+    animation-delay: .24s;
+  }
+}
+
+@keyframes bubble-peek {
+  0%, 76% {
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 0;
+  }
+  80% {
+    opacity: .5;
+    visibility: visible;
+    translate: calc(var(--peek-x) * .4) calc(var(--peek-y) * .4);
+  }
+  86% {
+    opacity: .8;
+    visibility: visible;
+    translate: var(--peek-x) var(--peek-y);
+  }
+  91%, 100% {
+    opacity: 0;
+    visibility: hidden;
+    translate: var(--peek-x) var(--peek-y);
+  }
+}
 
 .bubble--essay:hover,
 .bubble--essay:focus-visible {
@@ -404,7 +476,8 @@ body.page-home {
   width: clamp(96px, 12vw, 124px);
   height: clamp(96px, 12vw, 124px);
   border: 3px solid var(--surface);
-  box-shadow: 0 0 0 1px var(--line), 0 18px 36px -22px rgba(28, 36, 48, .5);
+  view-transition-name: avatar;
+  box-shadow: 0 0 0 2px var(--line), 0 18px 36px -22px rgba(28, 36, 48, .5);
 }
 .space-copy { min-width: 0; }
 .space-copy h1 { margin-top: 6px; }
@@ -432,8 +505,58 @@ body.page-home {
   font-size: 13.5px;
 }
 
+/* ---------- 页面切换：根快照淡入淡出，头像在主页与个人空间之间形变 ---------- */
+::view-transition {
+  background: var(--paper);
+}
+
+::view-transition-old(root) {
+  animation: page-out .22s var(--ease) both;
+}
+
+::view-transition-new(root) {
+  animation: page-in .32s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+::view-transition-group(avatar),
+::view-transition-old(avatar),
+::view-transition-new(avatar) {
+  animation-duration: .45s;
+  animation-timing-function: cubic-bezier(.2, .7, .2, 1);
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .avatar-photo, .bubble, .bubble-hint { transition: none; }
+  .avatar-photo,
+  .bubble,
+  .bubble-hint,
+  .avatar-hub:hover .bubble,
+  .avatar-hub:focus-within .bubble {
+    transition: none !important;
+  }
+  .avatar-hub .bubble,
+  .avatar-hub:hover .bubble,
+  .avatar-hub:focus-within .bubble {
+    animation: none !important;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
 }
 
 /* ---------- 文章：长篇阅读用宋体，UI 仍用黑体 ---------- */
@@ -628,5 +751,8 @@ body.page-home {
   body,
   .topbar {
     background-image: none;
+  }
+  .trail-canvas {
+    display: none;
   }
 }
