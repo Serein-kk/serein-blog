@@ -28,7 +28,62 @@
       { "label": "方向", "value": "前端 · 算法 · 设计" },
       { "label": "在做", "value": "整理随笔和项目" },
       { "label": "视觉", "value": "Serein Studio v2.5" }
-    ]
+    ],
+    "contacts": {
+      "index": "02 / CONTACT",
+      "title": "联系我",
+      "note": "账号都在这里，能直接打开的可以直接打开，其余的可以复制或扫码。",
+      "socialLabel": "社交账号",
+      "emailLabel": "邮箱",
+      "social": [
+        {
+          "tag": "WX",
+          "label": "微信",
+          "value": "wxid_8tpcmsgc3fad22",
+          "qr": "assets/qr/wechat.png",
+          "qrNote": "打开微信扫一扫，添加我为朋友。"
+        },
+        {
+          "tag": "QQ",
+          "label": "QQ",
+          "value": "3026510279",
+          "qr": "assets/qr/qq.png",
+          "qrNote": "打开 QQ 扫一扫，加我为好友。"
+        },
+        {
+          "tag": "DY",
+          "label": "抖音",
+          "value": "JinYiJJKK",
+          "href": "https://www.douyin.com/user/MS4wLjABAAAAtaQH21w2EbDHNnzDhrQqvRn7AthoYUrK9StZZ4yIwL3w4Et-BGF6iGLANaxp9jGg",
+          "action": "打开主页"
+        },
+        {
+          "tag": "BILI",
+          "label": "哔哩哔哩",
+          "value": "3494379717134918",
+          "href": "https://space.bilibili.com/3494379717134918",
+          "action": "打开主页"
+        },
+        {
+          "tag": "XHS",
+          "label": "小红书",
+          "value": "1050027627",
+          "href": "https://www.xiaohongshu.com/user/profile/5fa5e7ca000000000100ab9c",
+          "action": "打开主页"
+        }
+      ],
+      "email": [
+        { "tag": "OUT", "label": "Outlook", "value": "Serein_kk@outlook.com" },
+        { "tag": "G", "label": "Google", "value": "serein.kk123@gmail.com" },
+        { "tag": "QQ", "label": "QQ 邮箱", "value": "3026510279@qq.com" }
+      ],
+      "github": {
+        "tag": "GH",
+        "label": "GitHub",
+        "value": "Serein-kk",
+        "href": "https://github.com/Serein-kk"
+      }
+    }
   },
   "projects": [
     {

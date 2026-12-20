@@ -2,8 +2,8 @@
 
 一个零第三方依赖的静态博客，用 Serein Studio 设计系统搭起来，目前有五个部分：
 
-- **主页**：只有一屏，没有页头页脚，右上角仅保留主题切换。中间是圆形头像，鼠标移上去（或键盘聚焦；触屏与窄屏常驻显示）会在头像右侧浮现呈扇形排开的「随笔」「项目」「+」三颗小球，点击头像进入个人空间
-- **个人空间**：头像、名字、状态、三条近况和「关于我」
+- **主页**：只有一屏，没有页头页脚，右上角是主题切换，左上角是本地时间与天气组件（天气按访客 IP 粗略定位后从 Open-Meteo 获取，需要联网；拿不到时显示「天气不可用」）。中间是圆形头像，鼠标移上去（或键盘聚焦；触屏与窄屏常驻显示）会在头像右侧浮现呈扇形排开的「随笔」「项目」「+」三颗小球，点击头像进入个人空间
+- **个人空间**：头像、名字、状态、三条近况、「关于我」和联系方式（社交账号、邮箱、GitHub；微信、QQ 可扫码或复制账号，抖音、B站、小红书可直接打开主页，邮箱可写邮件）
 - **随笔**：按年份分组的文章列表，以及支持侧边目录、提示块、表格、代码复制的阅读页
 - **项目**：项目清单和「Serein Design System」的详细案例
 - **404**：一个轻量的兜底页
@@ -73,6 +73,7 @@ summary: 列表和主页显示的一句话简介，不写会自动截取正文�
 - `avatar`：主页与个人空间共用的头像路径，默认 `assets/avatar.svg`
 - `nav` / `navCta`：桌面导航和移动端主按钮；当前 `navCta` 指向个人空间 `space.html`
 - `space`：个人空间页文案（`eyebrow`、`title`、`lead`、`status`、`note`、`pull`、`paragraphs`、`meta`）
+- `space.contacts`：个人空间联系方式区块（`index`、`title`、`note`、`socialLabel`、`emailLabel`、`social`、`email`、`github`）；社交与邮箱每条有 `tag`、`label`、`value`，可选 `href`（有 `href` 的条目整行为链接，显示“打开主页/写邮件”，不再显示复制或二维码）；没有 `href` 时显示复制按钮，社交项若再加 `qr`（如 `assets/qr/wechat.png`）和 `qrNote`，还会显示“二维码”按钮并弹出对应二维码；删掉整个字段就不显示该区块
 - `projects`：项目列表，`featured` 用于项目页的精选计数，项目清单始终显示全部项目
 - `caseStudy`：项目页的详细案例，不需要可以删掉这个字段
 
@@ -88,8 +89,9 @@ serein-blog/
 │  ├─ paper-texture.svg       亮色纸纹平铺图
 │  ├─ paper-texture-dark.svg  暗色纸纹平铺图
 │  ├─ serein.js        主题切换、移动菜单、代码复制、目录高亮
-│  ├─ blog.js          主页「+」小球的占位提示
+│  ├─ blog.js          首页动效、时间/天气、个人空间复制按钮与二维码弹层、「+」小球提示
 │  ├─ fonts/           Fontsource 本地字体（fonts.css、文件与许可证）
+│  ├─ qr/              社交平台二维码（wechat/qq.png，仅没有主页链接的账号）
 │  ├─ avatar.svg       主页与个人空间头像
 │  └─ favicon.svg      浏览器小图标
 ├─ lib/
@@ -143,10 +145,10 @@ node tools/selftest.mjs --dist
 博客遵循工作区里的 `serein-design-system`（Serein Studio v2.5，MIT）。改版式前先读它的品牌 DNA、设计变量和对应场景文件；颜色只用 CSS 变量，组件样式直接复用，页面特有的布局放在 `assets/blog.css`。
 
 - `assets/serein.css`：来自 `serein-design-system/assets/serein.css`，不要在这里写博客专属样式；升级设计系统时整体覆盖
-- `assets/blog.css`：顶部覆盖米色纸感主题与思源宋体阅读排版，其余放博客独有的小样式（单屏头像主页与三颗小球、个人空间页、当前导航项、标签行、无目录文章的排版）
+- `assets/blog.css`：顶部覆盖米色纸感主题与思源宋体阅读排版，其余放博客独有的小样式（单屏头像主页与三颗小球、个人空间页与联系方式卡、二维码弹层、当前导航项、标签行、无目录文章的排版）
 - `assets/serein.js`：来自 `serein-design-system/assets/serein.js`，负责主题切换、移动菜单、代码复制和目录高亮
 - `assets/fonts/`：来自 `serein-design-system/assets/fonts/`（Fontsource 可变字体，OFL 许可），整体复制，不要只挑单个 woff2 文件
-- `assets/blog.js`：博客独有的交互（主页「+」小球提示），不属于设计系统
+- `assets/blog.js`：博客独有的交互（首页光标轨迹光痕、左上角时间与天气、个人空间联系方式复制与二维码弹层、「+」小球提示），不属于设计系统
 - 页面模板开头保留 `<!-- Serein Studio (MIT) · © 2026 Serein_kk -->`；`lib/templates.mjs` 的 `layout()` 里统一输出
 
 主题变量可以通过 `data-theme` 切换，亮色是 `light`，暗色是 `dark`。要改主色或字体，改 `assets/blog.css` 顶部的 `:root` / `[data-theme="dark"]` 覆盖块，不要在各个页面里写死颜色，也不要破坏同步来的设计系统文件。

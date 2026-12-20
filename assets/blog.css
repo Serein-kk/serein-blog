@@ -173,6 +173,93 @@ body.page-home {
   z-index: 5;
 }
 
+/* 首页左上角：本地时间与天气（内容由 blog.js 填入，天气来自 Open-Meteo） */
+.home-brief {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 5;
+  display: grid;
+  width: 158px;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 14px 28px -18px rgba(28, 36, 48, .45);
+  text-align: left;
+}
+
+.home-brief-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: .06em;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.home-brief-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  letter-spacing: .12em;
+}
+
+.home-brief-label::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--orange);
+}
+
+.home-brief-date {
+  letter-spacing: .02em;
+}
+
+.home-brief-time {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-brief-weather {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.home-brief-icon {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-2);
+}
+
+.home-brief-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .home-stage {
   position: relative;
   z-index: 1;
@@ -480,7 +567,14 @@ body.page-home {
   box-shadow: 0 0 0 2px var(--line), 0 18px 36px -22px rgba(28, 36, 48, .5);
 }
 .space-copy { min-width: 0; }
-.space-copy h1 { margin-top: 6px; }
+.space-head .space-copy h1 {
+  margin-top: 6px;
+  font-family: var(--font-hand);
+  font-size: clamp(2.05rem, 6.7vw, 6rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+}
 .space-copy .lead { margin-top: 8px; }
 .space-copy .status { margin-top: 14px; }
 .space-meta {
@@ -503,6 +597,290 @@ body.page-home {
 .space-meta > div > span:last-child {
   color: var(--ink);
   font-size: 13.5px;
+}
+
+/* ---------- 个人空间：联系方式 ---------- */
+.contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.contact-grid--single {
+  grid-template-columns: 1fr;
+}
+.contact-group {
+  padding: 20px 22px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.contact-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  line-height: 1.4;
+}
+.contact-group-title::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--orange);
+}
+.contact-side {
+  display: grid;
+  gap: 24px;
+}
+.contact-list {
+  display: grid;
+}
+.contact-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+.contact-row:first-child {
+  border-top: 0;
+}
+.contact-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.contact-row--link {
+  transition: color .18s var(--ease);
+}
+.contact-row--link:hover {
+  color: var(--blue);
+}
+.contact-row--link:hover .contact-name,
+.contact-row--link:hover .contact-value {
+  color: var(--blue);
+}
+.contact-row--link:hover .contact-action {
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+.contact-row--link:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.contact-tag {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+}
+.contact-tag::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--surface);
+  background: var(--orange);
+}
+.contact-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.contact-name {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  transition: color .18s var(--ease);
+}
+.contact-value {
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  transition: color .18s var(--ease);
+}
+.contact-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 64px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: .01em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.contact-action[hidden] {
+  display: none;
+}
+button.contact-action,
+a.contact-action {
+  cursor: pointer;
+  transition: border-color .18s var(--ease), color .18s var(--ease), background .18s var(--ease);
+}
+button.contact-action:hover,
+a.contact-action:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+button.contact-action:focus-visible,
+a.contact-action:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+button.contact-action.is-copied {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--ink);
+}
+.contact-github {
+  display: grid;
+  gap: 10px;
+  padding: 20px 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+}
+.contact-github:hover {
+  color: var(--ink);
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-hard);
+}
+.contact-github-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+.contact-github-value {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+}
+.contact-github-action {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .04em;
+}
+/* ---------- 个人空间：二维码弹层 ---------- */
+.qr-dialog {
+  width: min(420px, calc(100vw - 32px));
+}
+.qr-dialog .dialog-head {
+  align-items: center;
+  padding: 18px 22px 14px;
+}
+.qr-dialog .dialog-title {
+  font-size: 20px;
+}
+.qr-dialog .dialog-body {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 18px 22px 16px;
+  text-align: center;
+}
+.qr-frame {
+  display: grid;
+  place-items: center;
+  width: min(100%, 300px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: #fff;
+}
+.qr-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(48vh, 330px);
+  object-fit: contain;
+}
+.qr-note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.qr-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 0;
+}
+.qr-account-label {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .04em;
+}
+.qr-account-value {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.qr-dialog .dialog-foot {
+  justify-content: center;
+  padding: 14px 22px 18px;
+}
+@media (max-width: 900px) {
+  .contact-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .contact-side {
+    gap: 16px;
+  }
 }
 
 /* ---------- 页面切换：根快照淡入淡出，头像在主页与个人空间之间形变 ---------- */
@@ -707,6 +1085,22 @@ body.page-home {
     top: 14px;
     right: 14px;
   }
+  .home-brief {
+    top: 14px;
+    left: 14px;
+    width: 140px;
+    padding: 8px 11px 10px;
+  }
+  .home-brief-head {
+    gap: 8px;
+    font-size: 9.5px;
+  }
+  .home-brief-time {
+    font-size: 26px;
+  }
+  .home-brief-weather {
+    font-size: 12px;
+  }
   .space-profile {
     align-items: flex-start;
     gap: 16px;
@@ -719,6 +1113,56 @@ body.page-home {
     flex-direction: row;
     justify-content: space-between;
     gap: 12px;
+  }
+  .contact-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .contact-side {
+    gap: 16px;
+  }
+  .contact-group {
+    padding: 16px 14px 6px;
+  }
+  .contact-github {
+    padding: 16px 14px;
+  }
+  .contact-row {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .contact-tag {
+    width: 30px;
+    height: 30px;
+    font-size: 9px;
+  }
+  .contact-name {
+    font-size: 13px;
+  }
+  .contact-value {
+    font-size: 11.5px;
+  }
+  .contact-action {
+    min-width: 60px;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+  .contact-actions {
+    gap: 6px;
+  }
+  .qr-dialog .dialog-head {
+    padding: 16px 16px 12px;
+  }
+  .qr-dialog .dialog-body {
+    padding: 14px 16px 12px;
+  }
+  .qr-dialog .dialog-foot {
+    padding: 12px 16px 16px;
+  }
+  .qr-frame {
+    width: min(100%, 260px);
+    padding: 10px;
   }
   .article-head h1 {
     font-size: clamp(1.85rem, 8.4vw, 2.4rem);
@@ -747,12 +1191,31 @@ body.page-home {
   }
 }
 
+@media (max-width: 380px) {
+  .contact-row {
+    grid-template-columns: 30px minmax(0, 1fr);
+    row-gap: 4px;
+  }
+  .contact-row > .contact-action,
+  .contact-actions {
+    grid-column: 2;
+    justify-self: start;
+    justify-content: flex-start;
+  }
+}
+
 @media print {
   body,
   .topbar {
     background-image: none;
   }
   .trail-canvas {
+    display: none;
+  }
+  .home-brief {
+    display: none;
+  }
+  .contact-action {
     display: none;
   }
 }
