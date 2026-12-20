@@ -2,16 +2,46 @@
 # 在线编辑器读取此文件后，会为 content/essays 下的文章生成表单和富文本编辑器。
 
 media:
-  input: content/essays/images
-  output: images
-  categories: [image]
-  rename: safe
+  - name: essay-images
+    label: 文章图片
+    input: content/essays/images
+    output: images
+    categories: [image]
+    rename: safe
+  - name: site-assets
+    label: 头像与站点图片
+    input: assets
+    output: assets
+    categories: [image]
+    rename: safe
 
 settings:
   content:
     merge: true
 
 content:
+  - name: site
+    label: 站点设置
+    icon: Settings01
+    type: file
+    path: site.config.json
+    fields:
+      - name: title
+        label: 站点标题
+        type: string
+        required: true
+      - name: tagline
+        label: 一句话简介
+        type: string
+      - name: brandIcon
+        label: 左上角品牌字
+        type: string
+      - name: avatar
+        label: 头像
+        type: image
+        description: 建议使用正方形图片；上传后主页和个人空间会一起更新。
+        options:
+          media: site-assets
   - name: essays
     label: 随笔
     icon: News01
