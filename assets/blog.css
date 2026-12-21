@@ -160,7 +160,7 @@ h1 { line-height: 1.1; }
   text-underline-offset: 6px;
 }
 
-/* ---------- 首页：一屏，圆形头像 + 三颗入口小球 ---------- */
+/* ---------- 首页：一屏，圆形头像 + 四颗入口小球 ---------- */
 body.page-home {
   min-height: 100svh;
   overflow-x: hidden;
@@ -743,9 +743,11 @@ body.page-home .trail-canvas {
   --bubble-size: clamp(56px, 8.4vw, 68px);
   --orbit-gap: 14px;
   --orbit-radius: calc(var(--avatar-size) / 2 + var(--bubble-size) / 2 + var(--orbit-gap));
-  --orbit-x: calc(var(--orbit-radius) * .766);
-  --orbit-y: calc(var(--orbit-radius) * .643);
-  --hub-shift: calc((var(--orbit-radius) + (var(--bubble-size) - var(--avatar-size)) / 2) / 2);
+  --orbit-near-x: calc(var(--orbit-radius) * .9537);
+  --orbit-near-y: calc(var(--orbit-radius) * .3007);
+  --orbit-far-x: calc(var(--orbit-radius) * .6088);
+  --orbit-far-y: calc(var(--orbit-radius) * .7934);
+  --hub-shift: calc((var(--orbit-near-x) + (var(--bubble-size) - var(--avatar-size)) / 2) / 2);
   position: relative;
   width: var(--avatar-size);
   height: var(--avatar-size);
@@ -758,10 +760,10 @@ body.page-home .trail-canvas {
   content: "";
   position: absolute;
   z-index: 0;
-  top: calc(50% - var(--orbit-y) - var(--bubble-size) / 2 - 24px);
-  bottom: calc(50% - var(--orbit-y) - var(--bubble-size) / 2 - 24px);
+  top: calc(50% - var(--orbit-far-y) - var(--bubble-size) / 2 - 24px);
+  bottom: calc(50% - var(--orbit-far-y) - var(--bubble-size) / 2 - 24px);
   left: 50%;
-  right: calc(var(--avatar-size) / 2 - var(--orbit-radius) - var(--bubble-size) / 2 - 24px);
+  right: calc(var(--avatar-size) / 2 - var(--orbit-near-x) - var(--bubble-size) / 2 - 24px);
 }
 
 .avatar-link {
@@ -842,22 +844,30 @@ body.page-home .trail-canvas {
 }
 
 .bubble--essay {
-  --bubble-x: var(--orbit-x);
-  --bubble-y: calc(var(--orbit-y) * -1);
+  --bubble-x: var(--orbit-far-x);
+  --bubble-y: calc(var(--orbit-far-y) * -1);
   --peek-x: 5px;
   --peek-y: -4px;
   color: var(--blue);
 }
 .bubble--projects {
-  --bubble-x: var(--orbit-radius);
-  --bubble-y: 0px;
+  --bubble-x: var(--orbit-near-x);
+  --bubble-y: calc(var(--orbit-near-y) * -1);
   --peek-x: 6px;
-  --peek-y: 0px;
+  --peek-y: -2px;
   color: var(--orange);
 }
+.bubble--yasu {
+  --bubble-x: var(--orbit-near-x);
+  --bubble-y: var(--orbit-near-y);
+  --peek-x: 6px;
+  --peek-y: 2px;
+  color: var(--ink);
+  letter-spacing: -.02em;
+}
 .bubble--add {
-  --bubble-x: var(--orbit-x);
-  --bubble-y: var(--orbit-y);
+  --bubble-x: var(--orbit-far-x);
+  --bubble-y: var(--orbit-far-y);
   --peek-x: 5px;
   --peek-y: 4px;
   color: var(--ink-2);
@@ -883,8 +893,10 @@ body.page-home .trail-canvas {
 }
 .avatar-hub:hover .bubble--projects,
 .avatar-hub:focus-within .bubble--projects { transition-delay: 0s, .07s, 0s, 0s, 0s, 0s; }
+.avatar-hub:hover .bubble--yasu,
+.avatar-hub:focus-within .bubble--yasu { transition-delay: 0s, .14s, 0s, 0s, 0s, 0s; }
 .avatar-hub:hover .bubble--add,
-.avatar-hub:focus-within .bubble--add { transition-delay: 0s, .14s, 0s, 0s, 0s, 0s; }
+.avatar-hub:focus-within .bubble--add { transition-delay: 0s, .21s, 0s, 0s, 0s, 0s; }
 
 /* 悬停设备上小球默认隐藏：每隔几秒轻轻探出再收回，提示这里可以交互 */
 @media (hover: hover) and (pointer: fine) and (min-width: 641px) and (prefers-reduced-motion: no-preference) {
@@ -894,8 +906,11 @@ body.page-home .trail-canvas {
   .avatar-hub:not(:hover):not(:focus-within) .bubble--projects {
     animation-delay: .12s;
   }
-  .avatar-hub:not(:hover):not(:focus-within) .bubble--add {
+  .avatar-hub:not(:hover):not(:focus-within) .bubble--yasu {
     animation-delay: .24s;
+  }
+  .avatar-hub:not(:hover):not(:focus-within) .bubble--add {
+    animation-delay: .36s;
   }
 }
 
@@ -934,6 +949,12 @@ body.page-home .trail-canvas {
   border-color: var(--orange);
   color: var(--on-accent);
 }
+.bubble--yasu:hover,
+.bubble--yasu:focus-visible {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
 .bubble--add:hover,
 .bubble--add:focus-visible {
   background: var(--ink);
@@ -943,7 +964,7 @@ body.page-home .trail-canvas {
 
 .bubble-hint {
   position: absolute;
-  top: calc(100% + 36px);
+  top: calc(50% + var(--orbit-far-y) + var(--bubble-size) / 2 + 12px);
   left: calc(50% + var(--hub-shift));
   width: max-content;
   max-width: min(80vw, 320px);
@@ -968,6 +989,13 @@ body.page-home .trail-canvas {
   opacity: 1;
   visibility: visible;
   transform: translate(-50%, 0);
+}
+
+@media (max-width: 640px) {
+  .bubble-hint {
+    top: auto;
+    bottom: calc(50% + var(--orbit-far-y) + var(--bubble-size) / 2 + 12px);
+  }
 }
 
 /* 触屏与窄屏没有 hover：小球常驻显示 */

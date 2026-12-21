@@ -4,8 +4,8 @@
  * ------------------------------------------------------------------
  * 零第三方依赖。做四件事：
  *   1. 读取 site.config.json 和 content/essays/*.md
- *   2. 渲染主页、个人空间、随笔列表、文章页、项目页和 404
- *   3. 把 assets/ 与 content/essays/ 里的图片等静态文件复制过去
+ *   2. 渲染主页、个人空间、随笔列表、雅俗共赏、文章页、项目页和 404
+ *   3. 把 assets/ 与 content/essays/、content/yasu/ 里的图片等静态文件复制过去
  *   4. 生成完整的 dist/，可以直接双击 index.html 或丢到静态托管
  *
  *   node build.mjs                  构建
@@ -26,6 +26,8 @@ import {
   renderSpace,
   renderEssaysIndex,
   renderEssayPage,
+  renderYasuIndex,
+  renderYasuPage,
   renderProjects,
   renderNotFound,
 } from './lib/templates.mjs';
@@ -34,6 +36,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 const DIST = path.join(ROOT, 'dist');
 const ASSETS_DIR = path.join(ROOT, 'assets');
 const ESSAYS_DIR = path.join(ROOT, 'content', 'essays');
+const YASU_DIR = path.join(ROOT, 'content', 'yasu');
 const CONFIG_FILE = path.join(ROOT, 'site.config.json');
 
 /* --------------------------------------------------------------------------
@@ -97,17 +100,17 @@ function makeSlug(data, file) {
    读取文章
    -------------------------------------------------------------------------- */
 
-function readEssays() {
-  if (!fs.existsSync(ESSAYS_DIR)) {
-    throw new Error('找不到 content/essays/ 目录');
+function readPosts(dir, folder) {
+  if (!fs.existsSync(dir)) {
+    throw new Error(`找不到 content/${folder}/ 目录`);
   }
 
-  const entries = fs.readdirSync(ESSAYS_DIR, { withFileTypes: true });
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
   const files = entries
     .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.md'))
-    .map((entry) => path.join(ESSAYS_DIR, entry.name));
+    .map((entry) => path.join(dir, entry.name));
 
-  const essays = [];
+  const posts = [];
   const drafts = [];
   const slugs = new Map();
 
@@ -138,7 +141,7 @@ function readEssays() {
     slugs.set(slug, relative);
 
     const { html, toc } = renderMarkdown(content);
-    essays.push({
+    posts.push({
       slug,
       title,
       date,
@@ -151,25 +154,26 @@ function readEssays() {
     });
   }
 
-  essays.sort((a, b) => {
+  posts.sort((a, b) => {
     const byDate = b.date.localeCompare(a.date);
     return byDate !== 0 ? byDate : a.title.localeCompare(b.title, 'zh-CN');
   });
 
-  return { essays, drafts, total: files.length };
+  return { posts, drafts, total: files.length };
 }
 
 /* --------------------------------------------------------------------------
    复制静态文件
    -------------------------------------------------------------------------- */
 
-function copyEssayAssets() {
-  const target = path.join(DIST, 'essays');
+function copyPostAssets(source, folder) {
+  const target = path.join(DIST, folder);
   ensureDir(target);
 
-  for (const entry of fs.readdirSync(ESSAYS_DIR, { withFileTypes: true })) {
+  for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
     if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) continue;
-    const from = path.join(ESSAYS_DIR, entry.name);
+    const from = path.join(source, entry.name);
     const to = path.join(target, entry.name);
     fs.cpSync(from, to, { recursive: true });
   }
@@ -192,8 +196,11 @@ function build() {
 
   if (!site.title) throw new Error('site.config.json 缺少 title');
 
-  const { essays, drafts, total } = readEssays();
-  const essayStats = { totalFiles: total, published: essays.length, drafts: drafts.length };
+  const essayResult = readPosts(ESSAYS_DIR, 'essays');
+  const yasuResult = readPosts(YASU_DIR, 'yasu');
+  const essays = essayResult.posts;
+  const yasuPosts = yasuResult.posts;
+  const drafts = [...essayResult.drafts, ...yasuResult.drafts];
 
   if (fs.existsSync(DIST)) {
     fs.rmSync(DIST, { recursive: true, force: true });
@@ -201,7 +208,8 @@ function build() {
   ensureDir(DIST);
 
   copyAssets();
-  copyEssayAssets();
+  copyPostAssets(ESSAYS_DIR, 'essays');
+  copyPostAssets(YASU_DIR, 'yasu');
 
   // 主页
   fs.writeFileSync(path.join(DIST, 'index.html'), renderHome({ site, root: '' }));
@@ -228,17 +236,36 @@ function build() {
     fs.writeFileSync(path.join(DIST, 'essays', `${essay.slug}.html`), html);
   });
 
+  // 雅俗共赏列表与文章页
+  ensureDir(path.join(DIST, 'yasu'));
+  fs.writeFileSync(
+    path.join(DIST, 'yasu', 'index.html'),
+    renderYasuIndex({ site, root: '../', posts: yasuPosts }),
+  );
+  yasuPosts.forEach((post, index) => {
+    const newer = index > 0 ? yasuPosts[index - 1] : null;
+    const older = index < yasuPosts.length - 1 ? yasuPosts[index + 1] : null;
+    const html = renderYasuPage({
+      site,
+      root: '../',
+      post,
+      newer: newer ? { slug: newer.slug, title: newer.title } : null,
+      older: older ? { slug: older.slug, title: older.title } : null,
+    });
+    fs.writeFileSync(path.join(DIST, 'yasu', `${post.slug}.html`), html);
+  });
+
   // 项目页、404
   fs.writeFileSync(path.join(DIST, 'projects.html'), renderProjects({ site, root: '' }));
   fs.writeFileSync(path.join(DIST, '404.html'), renderNotFound({ site, root: '' }));
 
   const elapsed = Date.now() - startedAt;
-  const pageCount = 4 + essays.length; // 主页、个人空间、随笔列表、项目页 + 文章页（404 另算）
+  const pageCount = 5 + essays.length + yasuPosts.length; // 主页、个人空间、随笔列表、雅俗共赏列表、项目页 + 两种文章页（404 另算）
 
   console.log('');
-  console.log(`  ✔ 构建完成：${essayStats.published} 篇随笔，${pageCount} 个页面 + 404`);
-  if (essayStats.drafts) {
-    console.log(`  ℹ 跳过草稿 ${essayStats.drafts} 篇`);
+  console.log(`  ✔ 构建完成：${essays.length} 篇随笔，${yasuPosts.length} 篇雅俗共赏，${pageCount} 个页面 + 404`);
+  if (drafts.length) {
+    console.log(`  ℹ 跳过草稿 ${drafts.length} 篇`);
     for (const draft of drafts) console.log(`    - ${draft}`);
   }
   console.log(`  → dist/（耗时 ${elapsed} ms）`);
