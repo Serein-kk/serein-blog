@@ -359,6 +359,116 @@
     var countEl = widget.querySelector('[data-music-count]');
     if (!toggle || !stateEl || !titleEl || !artistEl || !coverEl) return;
     var AudioCtor = window.AudioContext || window.webkitAudioContext;
+    var MUSIC_POSITION_KEY = 'serein-blog:music-position';
+    var MUSIC_DRAG_MARGIN = 8;
+    var dragState = null;
+
+    function clampMusicPosition(x, y) {
+      var maxX = Math.max(MUSIC_DRAG_MARGIN, window.innerWidth - widget.offsetWidth - MUSIC_DRAG_MARGIN);
+      var maxY = Math.max(MUSIC_DRAG_MARGIN, window.innerHeight - widget.offsetHeight - MUSIC_DRAG_MARGIN);
+      return {
+        x: Math.min(Math.max(x, MUSIC_DRAG_MARGIN), maxX),
+        y: Math.min(Math.max(y, MUSIC_DRAG_MARGIN), maxY)
+      };
+    }
+
+    function setMusicPosition(x, y) {
+      widget.style.left = Math.round(x) + 'px';
+      widget.style.top = Math.round(y) + 'px';
+      widget.style.right = 'auto';
+      widget.style.bottom = 'auto';
+    }
+
+    function saveMusicPosition() {
+      var rect = widget.getBoundingClientRect();
+      try {
+        window.localStorage.setItem(MUSIC_POSITION_KEY, JSON.stringify({
+          x: Math.round(rect.left),
+          y: Math.round(rect.top)
+        }));
+      } catch (error) {
+        /* 隐身模式或禁用存储时忽略 */
+      }
+    }
+
+    function readMusicPosition() {
+      var raw;
+      try {
+        raw = window.localStorage.getItem(MUSIC_POSITION_KEY);
+      } catch (error) {
+        return null;
+      }
+      if (!raw) return null;
+      try {
+        var saved = JSON.parse(raw);
+        if (!saved || typeof saved.x !== 'number' || typeof saved.y !== 'number' ||
+            !isFinite(saved.x) || !isFinite(saved.y)) return null;
+        return saved;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function applySavedMusicPosition() {
+      var saved = readMusicPosition();
+      if (!saved) return;
+      var position = clampMusicPosition(saved.x, saved.y);
+      setMusicPosition(position.x, position.y);
+    }
+
+    function initMusicDrag() {
+      widget.addEventListener('pointerdown', function (event) {
+        if (event.button !== 0 || event.isPrimary === false) return;
+        var target = event.target;
+        if (target && target.closest && target.closest('button, a, input, textarea, select, [role="button"]')) return;
+        var rect = widget.getBoundingClientRect();
+        dragState = {
+          pointerId: event.pointerId,
+          offsetX: event.clientX - rect.left,
+          offsetY: event.clientY - rect.top,
+          startX: event.clientX,
+          startY: event.clientY,
+          moved: false
+        };
+        event.preventDefault();
+      });
+
+      window.addEventListener('pointermove', function (event) {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        if (!dragState.moved) {
+          if (Math.abs(event.clientX - dragState.startX) < 4 &&
+              Math.abs(event.clientY - dragState.startY) < 4) return;
+          dragState.moved = true;
+          widget.classList.add('is-dragging');
+        }
+        var position = clampMusicPosition(event.clientX - dragState.offsetX, event.clientY - dragState.offsetY);
+        setMusicPosition(position.x, position.y);
+        event.preventDefault();
+      }, { passive: false });
+
+      function finishDrag(event) {
+        if (!dragState) return;
+        if (event && typeof event.pointerId === 'number' && event.pointerId !== dragState.pointerId) return;
+        var moved = dragState.moved;
+        dragState = null;
+        widget.classList.remove('is-dragging');
+        if (moved) saveMusicPosition();
+      }
+
+      window.addEventListener('pointerup', finishDrag);
+      window.addEventListener('pointercancel', finishDrag);
+      window.addEventListener('blur', function () { finishDrag(); });
+      window.addEventListener('resize', function () {
+        if (!widget.style.left || !widget.style.top) return;
+        var x = parseFloat(widget.style.left);
+        var y = parseFloat(widget.style.top);
+        if (!isFinite(x) || !isFinite(y)) return;
+        var position = clampMusicPosition(x, y);
+        setMusicPosition(position.x, position.y);
+      });
+
+      applySavedMusicPosition();
+    }
 
     var dialog = document.getElementById('music-dialog');
     var toggles = [toggle];
@@ -869,6 +979,7 @@
     applyCurrent(0);
     updateState('READY', false);
     widget.hidden = false;
+    initMusicDrag();
   })();
 
   function copyWithClipboard(text, done) {
@@ -1124,6 +1235,18 @@
     });
   }
 
+  function absolutizeFavicon() {
+    var icon = document.querySelector('link[rel="icon"][href]');
+    if (!icon) return;
+    var raw = icon.getAttribute('href');
+    if (!raw || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(raw)) return;
+    try {
+      icon.setAttribute('href', new URL(raw, document.baseURI).href);
+    } catch (error) {
+      /* 保留原始相对地址 */
+    }
+  }
+
   function syncActiveNav(doc) {
     var active = doc.querySelector('.topbar [data-nav-key][aria-current="page"]');
     var activeKey = active ? active.getAttribute('data-nav-key') : '';
@@ -1197,6 +1320,8 @@
     if (!window.history || !history.pushState || !window.fetch || !window.DOMParser) return;
     if (location.protocol === 'file:') return;
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+    absolutizeFavicon();
 
     var contentKey = location.pathname + location.search;
     var navToken = 0;

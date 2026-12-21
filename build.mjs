@@ -3,9 +3,9 @@
  * Serein Blog 构建脚本
  * ------------------------------------------------------------------
  * 零第三方依赖。做四件事：
- *   1. 读取 site.config.json 和 content/essays/*.md
- *   2. 渲染主页、个人空间、随笔列表、雅俗共赏、文章页、项目页和 404
- *   3. 把 assets/ 与 content/essays/、content/yasu/ 里的图片等静态文件复制过去
+ *   1. 读取 site.config.json、content/essays/*.md 和 content/yasu/quotes.json
+ *   2. 渲染主页、个人空间、随笔列表、随笔文章页、雅俗共赏句集、项目页和 404
+ *   3. 把 assets/ 与 content/essays/ 里的图片等静态文件复制过去
  *   4. 生成完整的 dist/，可以直接双击 index.html 或丢到静态托管
  *
  *   node build.mjs                  构建
@@ -26,8 +26,7 @@ import {
   renderSpace,
   renderEssaysIndex,
   renderEssayPage,
-  renderYasuIndex,
-  renderYasuPage,
+  renderYasu,
   renderProjects,
   renderNotFound,
 } from './lib/templates.mjs';
@@ -37,6 +36,7 @@ const DIST = path.join(ROOT, 'dist');
 const ASSETS_DIR = path.join(ROOT, 'assets');
 const ESSAYS_DIR = path.join(ROOT, 'content', 'essays');
 const YASU_DIR = path.join(ROOT, 'content', 'yasu');
+const QUOTES_FILE = path.join(YASU_DIR, 'quotes.json');
 const CONFIG_FILE = path.join(ROOT, 'site.config.json');
 
 /* --------------------------------------------------------------------------
@@ -163,6 +163,30 @@ function readPosts(dir, folder) {
 }
 
 /* --------------------------------------------------------------------------
+   读取雅俗共赏句集
+   -------------------------------------------------------------------------- */
+
+function readQuotes() {
+  const data = readJson(QUOTES_FILE);
+  if (!Array.isArray(data.quotes)) {
+    throw new Error('content/yasu/quotes.json 需要包含 quotes 数组');
+  }
+
+  return data.quotes.map((item, index) => {
+    const text = typeof item?.text === 'string' ? item.text.trim() : '';
+    if (!text) {
+      throw new Error(`content/yasu/quotes.json 第 ${index + 1} 句缺少 text`);
+    }
+    return {
+      text,
+      author: typeof item.author === 'string' ? item.author.trim() : '',
+      source: typeof item.source === 'string' ? item.source.trim() : '',
+      kind: typeof item.kind === 'string' && item.kind.trim() ? item.kind.trim() : '句子',
+    };
+  });
+}
+
+/* --------------------------------------------------------------------------
    复制静态文件
    -------------------------------------------------------------------------- */
 
@@ -197,10 +221,9 @@ function build() {
   if (!site.title) throw new Error('site.config.json 缺少 title');
 
   const essayResult = readPosts(ESSAYS_DIR, 'essays');
-  const yasuResult = readPosts(YASU_DIR, 'yasu');
   const essays = essayResult.posts;
-  const yasuPosts = yasuResult.posts;
-  const drafts = [...essayResult.drafts, ...yasuResult.drafts];
+  const quotes = readQuotes();
+  const drafts = essayResult.drafts;
 
   if (fs.existsSync(DIST)) {
     fs.rmSync(DIST, { recursive: true, force: true });
@@ -209,7 +232,6 @@ function build() {
 
   copyAssets();
   copyPostAssets(ESSAYS_DIR, 'essays');
-  copyPostAssets(YASU_DIR, 'yasu');
 
   // 主页
   fs.writeFileSync(path.join(DIST, 'index.html'), renderHome({ site, root: '' }));
@@ -236,34 +258,22 @@ function build() {
     fs.writeFileSync(path.join(DIST, 'essays', `${essay.slug}.html`), html);
   });
 
-  // 雅俗共赏列表与文章页
+  // 雅俗共赏句集
   ensureDir(path.join(DIST, 'yasu'));
   fs.writeFileSync(
     path.join(DIST, 'yasu', 'index.html'),
-    renderYasuIndex({ site, root: '../', posts: yasuPosts }),
+    renderYasu({ site, root: '../', quotes }),
   );
-  yasuPosts.forEach((post, index) => {
-    const newer = index > 0 ? yasuPosts[index - 1] : null;
-    const older = index < yasuPosts.length - 1 ? yasuPosts[index + 1] : null;
-    const html = renderYasuPage({
-      site,
-      root: '../',
-      post,
-      newer: newer ? { slug: newer.slug, title: newer.title } : null,
-      older: older ? { slug: older.slug, title: older.title } : null,
-    });
-    fs.writeFileSync(path.join(DIST, 'yasu', `${post.slug}.html`), html);
-  });
 
   // 项目页、404
   fs.writeFileSync(path.join(DIST, 'projects.html'), renderProjects({ site, root: '' }));
   fs.writeFileSync(path.join(DIST, '404.html'), renderNotFound({ site, root: '' }));
 
   const elapsed = Date.now() - startedAt;
-  const pageCount = 5 + essays.length + yasuPosts.length; // 主页、个人空间、随笔列表、雅俗共赏列表、项目页 + 两种文章页（404 另算）
+  const pageCount = 5 + essays.length; // 主页、个人空间、随笔列表、雅俗共赏句集、项目页 + 随笔文章页（404 另算）
 
   console.log('');
-  console.log(`  ✔ 构建完成：${essays.length} 篇随笔，${yasuPosts.length} 篇雅俗共赏，${pageCount} 个页面 + 404`);
+  console.log(`  ✔ 构建完成：${essays.length} 篇随笔，${quotes.length} 句雅俗共赏，${pageCount} 个页面 + 404`);
   if (drafts.length) {
     console.log(`  ℹ 跳过草稿 ${drafts.length} 篇`);
     for (const draft of drafts) console.log(`    - ${draft}`);

@@ -283,7 +283,21 @@ body:not(.page-home) .home-theme-toggle {
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 14px 28px -18px rgba(28, 36, 48, .45);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
   text-align: left;
+}
+
+.home-music.is-dragging {
+  z-index: 30;
+  cursor: grabbing;
+  box-shadow: 0 22px 44px -20px rgba(28, 36, 48, .55);
+}
+
+.home-music.is-dragging * {
+  cursor: grabbing !important;
 }
 
 .home-music-head {
@@ -1346,6 +1360,113 @@ button.contact-action.is-copied {
   justify-content: center;
   padding: 14px 22px 18px;
 }
+
+/* ---------- 雅俗共赏：名言与诗词句集 ---------- */
+.yasu-head h1 {
+  max-width: 16em;
+}
+
+.quote-wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.quote-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: clamp(22px, 2.7vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--line);
+  transition: border-color .18s var(--ease), transform .18s var(--ease);
+}
+
+.quote-card:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+}
+
+.quote-card--featured {
+  grid-column: 1 / -1;
+  padding-block: clamp(28px, 3.8vw, 46px);
+  border-color: var(--line-strong);
+  box-shadow: 4px 4px 0 var(--orange);
+}
+
+.quote-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.4;
+  letter-spacing: .1em;
+}
+
+.quote-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quote-kind::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--orange);
+}
+
+.quote-index {
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-text {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-reading);
+  font-size: clamp(1.08rem, 1.55vw, 1.3rem);
+  font-weight: 500;
+  line-height: 1.9;
+  letter-spacing: .01em;
+}
+
+.quote-card--featured .quote-text {
+  max-width: 26em;
+  font-size: clamp(1.55rem, 3.1vw, 2.2rem);
+  line-height: 1.55;
+  letter-spacing: -.015em;
+}
+
+.quote-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.quote-author {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.quote-work {
+  color: var(--ink-3);
+  font-style: normal;
+}
+
 @media (max-width: 900px) {
   .contact-grid {
     grid-template-columns: 1fr;
@@ -1353,6 +1474,25 @@ button.contact-action.is-copied {
   }
   .contact-side {
     gap: 16px;
+  }
+  .quote-wall {
+    grid-template-columns: 1fr;
+  }
+  .quote-card,
+  .quote-card--featured {
+    box-shadow: 3px 3px 0 var(--line);
+  }
+  .quote-card--featured {
+    box-shadow: 3px 3px 0 var(--orange);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quote-card {
+    transition: none;
+  }
+  .quote-card:hover {
+    transform: none;
   }
 }
 

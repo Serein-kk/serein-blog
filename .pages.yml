@@ -1,16 +1,10 @@
 # Pages CMS 配置：https://pagescms.org/docs/configuration/content/
-# 在线编辑器读取此文件后，会为 content/essays 与 content/yasu 下的文章生成表单和富文本编辑器。
+# 在线编辑器读取此文件后，会为 content/essays 下的文章生成表单和富文本编辑器，并提供雅俗共赏句子的编辑表单。
 
 media:
   - name: essay-images
     label: 文章图片
     input: content/essays/images
-    output: images
-    categories: [image]
-    rename: safe
-  - name: yasu-images
-    label: 雅俗共赏图片
-    input: content/yasu/images
     output: images
     categories: [image]
     rename: safe
@@ -93,48 +87,33 @@ content:
       - name: body
         label: 正文
         type: rich-text
-  - name: yasu
-    label: 雅俗共赏
-    icon: News01
-    type: collection
-    path: content/yasu
-    subfolders: false
-    filename:
-      template: "{primary}.md"
-      field: create
-    view:
-      primary: title
-      fields: [title, date, tags, draft]
-      search: [title, tags, summary]
-      default:
-        sort: date
-        order: desc
+  - name: yasu-quotes
+    label: 雅俗共赏句子
+    icon: QuoteUp
+    type: file
+    path: content/yasu/quotes.json
+    operations:
+      create: false
+      delete: false
     fields:
-      - name: title
-        label: 标题
-        type: string
-        required: true
-      - name: date
-        label: 发布日期
-        type: date
-        required: true
-        options:
-          format: yyyy-MM-dd
-      - name: slug
-        label: 网址标识（英文）
-        type: string
-        description: 仅使用小写字母、数字和连字符；留空则使用文件名。修改后旧文章链接会失效。
-        pattern: '^[a-z0-9-]+$'
-      - name: tags
-        label: 标签
-        type: string
+      - name: quotes
+        label: 句子列表（可拖动排序）
+        type: object
         list: true
-      - name: summary
-        label: 简介
-        type: text
-      - name: draft
-        label: 草稿（不发布）
-        type: boolean
-      - name: body
-        label: 正文
-        type: rich-text
+        fields:
+          - name: text
+            label: 句子
+            type: text
+            required: true
+          - name: author
+            label: 作者
+            type: string
+          - name: source
+            label: 出处
+            type: string
+            description: 可带书名号，例如《定风波·南海归赠王定国侍人寓娘》。
+          - name: kind
+            label: 类型
+            type: select
+            options:
+              values: [诗词, 名言]
