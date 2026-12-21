@@ -223,6 +223,8 @@ function build() {
   const essayResult = readPosts(ESSAYS_DIR, 'essays');
   const essays = essayResult.posts;
   const quotes = readQuotes();
+  // 首页每 10 秒轮换的句子与雅俗共赏页共用同一份已规范化的数据
+  site.yasuQuotes = quotes;
   const drafts = essayResult.drafts;
 
   if (fs.existsSync(DIST)) {

@@ -716,12 +716,92 @@ body:not(.page-home) .home-music-body {
 }
 
 .home-stage {
+  --avatar-size: clamp(148px, 23vw, 184px);
+  --bubble-size: clamp(56px, 8.4vw, 68px);
+  --orbit-gap: 14px;
+  --orbit-radius: calc(var(--avatar-size) / 2 + var(--bubble-size) / 2 + var(--orbit-gap));
+  --orbit-near-x: calc(var(--orbit-radius) * .9537);
+  --orbit-near-y: calc(var(--orbit-radius) * .3007);
+  --orbit-far-x: calc(var(--orbit-radius) * .6088);
+  --orbit-far-y: calc(var(--orbit-radius) * .7934);
+  --hub-shift: calc((var(--orbit-near-x) + (var(--bubble-size) - var(--avatar-size)) / 2) / 2);
   position: relative;
   z-index: 1;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(56px, 6.5vh, 76px);
   min-height: 100svh;
   padding: 88px 24px;
+}
+
+.home-quote {
+  position: relative;
+  z-index: 1;
+  width: min(92vw, 680px);
+  margin: clamp(8px, 2.2vh, 24px) 0 0;
+  text-align: center;
+  transform: translateX(calc(var(--hub-shift) * -1));
+  transition: opacity .28s var(--ease);
+}
+
+.home-quote::before {
+  content: "";
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin: 0 auto 12px;
+  background: var(--orange);
+}
+
+.home-quote.is-switching {
+  opacity: 0;
+}
+
+.home-quote-text {
+  width: 100%;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-reading);
+  font-size: clamp(1.65rem, 2.4vw, 2rem);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: .015em;
+  text-wrap: balance;
+  transition: opacity .2s var(--ease);
+}
+
+.home-quote-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: clamp(104px, 12vh, 124px);
+}
+
+.home-quote.is-vapor .home-quote-text {
+  opacity: 0;
+}
+
+.home-quote-canvas {
+  position: absolute;
+  top: -28px;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: calc(100% + 48px);
+  pointer-events: none;
+}
+
+.home-quote-source {
+  margin: 10px 0 0;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: .02em;
 }
 
 /* 光标轨迹光痕：画布由 blog.js 在首页按需创建，颜色来自 --trail-core / --trail-halo */
@@ -753,15 +833,6 @@ body.page-home .trail-canvas {
 }
 
 .avatar-hub {
-  --avatar-size: clamp(148px, 23vw, 184px);
-  --bubble-size: clamp(56px, 8.4vw, 68px);
-  --orbit-gap: 14px;
-  --orbit-radius: calc(var(--avatar-size) / 2 + var(--bubble-size) / 2 + var(--orbit-gap));
-  --orbit-near-x: calc(var(--orbit-radius) * .9537);
-  --orbit-near-y: calc(var(--orbit-radius) * .3007);
-  --orbit-far-x: calc(var(--orbit-radius) * .6088);
-  --orbit-far-y: calc(var(--orbit-radius) * .7934);
-  --hub-shift: calc((var(--orbit-near-x) + (var(--bubble-size) - var(--avatar-size)) / 2) / 2);
   position: relative;
   width: var(--avatar-size);
   height: var(--avatar-size);
@@ -1534,6 +1605,7 @@ button.contact-action.is-copied {
   .avatar-photo,
   .bubble,
   .bubble-hint,
+  .home-quote,
   .avatar-hub:hover .bubble,
   .avatar-hub:focus-within .bubble {
     transition: none !important;
@@ -1692,7 +1764,23 @@ button.contact-action.is-copied {
     gap: 14px;
   }
   .home-stage {
+    gap: 64px;
     padding: 72px 16px;
+  }
+  .home-quote {
+    width: min(92vw, 520px);
+    margin-top: 14px;
+  }
+  .home-quote-stage {
+    height: 120px;
+  }
+  .home-quote-text {
+    font-size: clamp(1.3rem, 5.8vw, 1.65rem);
+    line-height: 1.6;
+  }
+  .home-quote-source {
+    margin-top: 8px;
+    font-size: 11px;
   }
   .home-theme-toggle {
     top: 14px;
@@ -1881,6 +1969,30 @@ button.contact-action.is-copied {
   }
 }
 
+@media (max-width: 640px) and (max-height: 700px) {
+  .home-stage {
+    gap: 64px;
+    padding-bottom: 132px;
+  }
+  .home-quote {
+    margin-top: 0;
+  }
+  .home-quote-stage {
+    height: 64px;
+  }
+  .home-quote::before {
+    display: none;
+  }
+  .home-quote-text {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .home-quote-source {
+    margin-top: 4px;
+    font-size: 10px;
+  }
+}
+
 @media (max-width: 380px) {
   .contact-row {
     grid-template-columns: 30px minmax(0, 1fr);
@@ -1906,6 +2018,9 @@ button.contact-action.is-copied {
     display: none;
   }
   .home-music {
+    display: none;
+  }
+  .home-quote {
     display: none;
   }
   .contact-action {

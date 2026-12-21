@@ -982,6 +982,487 @@
     initMusicDrag();
   })();
 
+  function initHomeQuote() {
+    var host = document.querySelector('[data-home-quote]');
+    var data = document.getElementById('yasu-quotes-data');
+    if (!host || !data) return;
+
+    var quotes;
+    try {
+      quotes = JSON.parse(data.textContent || '[]');
+    } catch (error) {
+      return;
+    }
+    if (!Array.isArray(quotes)) return;
+    quotes = quotes.filter(function (quote) {
+      return quote && typeof quote.text === 'string' && quote.text.trim();
+    });
+    if (!quotes.length) {
+      host.hidden = true;
+      return;
+    }
+
+    var textEl = host.querySelector('[data-home-quote-text]');
+    var sourceEl = host.querySelector('[data-home-quote-source]');
+    var stageEl = host.querySelector('[data-home-quote-stage]') || (textEl ? textEl.parentNode : null);
+    if (!textEl || !sourceEl || !stageEl) return;
+
+    var current = 0;
+    var switching = false;
+    var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+    function prefersReducedMotion() {
+      return !!(motionQuery && motionQuery.matches);
+    }
+
+    function quoteSourceText(quote) {
+      var author = quote.author ? '— ' + quote.author : '';
+      var source = quote.source || '';
+      return (author + (author && source ? ' ' : '') + source).trim();
+    }
+
+    function paint(index) {
+      var quote = quotes[index];
+      if (!quote) return;
+      textEl.textContent = quote.text;
+      var meta = quoteSourceText(quote);
+      sourceEl.textContent = meta;
+      sourceEl.hidden = !meta;
+    }
+
+    function nextIndex() {
+      if (quotes.length < 2) return current;
+      var index = current;
+      while (index === current) {
+        index = Math.floor(Math.random() * quotes.length);
+      }
+      return index;
+    }
+
+    function vaporSupported() {
+      if (prefersReducedMotion()) return false;
+      if (!window.HTMLCanvasElement) return false;
+      try {
+        var probe = document.createElement('canvas');
+        return !!(probe.getContext && probe.getContext('2d'));
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function createVapor() {
+      var canvas = document.createElement('canvas');
+      canvas.className = 'home-quote-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      stageEl.appendChild(canvas);
+      var ctx = canvas.getContext('2d');
+      if (!ctx) {
+        if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+        return null;
+      }
+
+      var width = 1;
+      var height = 1;
+      var dpr = 1;
+      var topPad = 0;
+      var active = false;
+      var built = false;
+      var running = false;
+      var pendingResize = false;
+      var rafId = 0;
+      var lastTime = 0;
+      var elapsed = 0;
+      var core = [];
+      var outgoing = [];
+      var wisps = [];
+      var points = [];
+      var colors = { ink: '#1c2430', orange: '#f97316' };
+      var maxParticles = 2200;
+      var sizeMin = 1.3;
+      var sizeMax = 2.1;
+      var LEVELS = 16;
+      var buckets = [];
+      var i;
+      for (i = 0; i < LEVELS * 2; i++) buckets.push([]);
+
+      host.classList.add('is-vapor');
+
+      function readFont() {
+        var style = window.getComputedStyle(textEl);
+        var size = parseFloat(style.fontSize) || 24;
+        var lineHeight = parseFloat(style.lineHeight);
+        if (!lineHeight || !isFinite(lineHeight)) lineHeight = size * 1.6;
+        return {
+          string: (style.fontStyle || 'normal') + ' ' + (style.fontWeight || '400') + ' ' + size + 'px ' + style.fontFamily,
+          size: size,
+          lineHeight: lineHeight,
+          letterSpacing: parseFloat(style.letterSpacing) || 0
+        };
+      }
+
+      function readColors() {
+        var style = window.getComputedStyle(textEl);
+        if (style.color) colors.ink = style.color;
+        var orange = window.getComputedStyle(host).getPropertyValue('--orange').trim();
+        if (orange) colors.orange = orange;
+      }
+
+      function isHome() {
+        return !!(document.body && document.body.classList.contains('page-home') && !document.hidden);
+      }
+
+      function resizeCanvas() {
+        if (!active) return false;
+        var stageRect = stageEl.getBoundingClientRect();
+        var rect = canvas.getBoundingClientRect();
+        var nextWidth = Math.max(1, Math.round(rect.width));
+        var nextHeight = Math.max(1, Math.round(rect.height));
+        var nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+        var changed = nextWidth !== width || nextHeight !== height || nextDpr !== dpr;
+        width = nextWidth;
+        height = nextHeight;
+        dpr = nextDpr;
+        topPad = stageRect.top - rect.top;
+        if (changed) {
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        maxParticles = width < 640 ? 1800 : 3600;
+        sizeMin = width < 640 ? 1.0 : 1.25;
+        sizeMax = width < 640 ? 1.6 : 1.9;
+        return changed;
+      }
+
+      function wrapLines(context, text, maxWidth) {
+        var lines = [];
+        var paragraphs = String(text).split(/\r?\n/);
+        for (var p = 0; p < paragraphs.length; p++) {
+          var chars = paragraphs[p];
+          var line = '';
+          for (var c = 0; c < chars.length; c++) {
+            var test = line + chars.charAt(c);
+            if (line && context.measureText(test).width > maxWidth) {
+              lines.push(line);
+              line = chars.charAt(c);
+            } else {
+              line = test;
+            }
+          }
+          lines.push(line);
+        }
+        return lines;
+      }
+
+      function sample() {
+        var font = readFont();
+        var stageHeight = stageEl.getBoundingClientRect().height;
+        var maxWidth = Math.max(60, stageEl.getBoundingClientRect().width - 4);
+        var image = document.createElement('canvas');
+        image.width = Math.max(1, Math.round(width));
+        image.height = Math.max(1, Math.round(height));
+        var octx = image.getContext('2d', { willReadFrequently: true });
+        if (!octx) return [];
+        octx.clearRect(0, 0, image.width, image.height);
+        octx.font = font.string;
+        if ('letterSpacing' in octx) octx.letterSpacing = font.letterSpacing + 'px';
+        var lines = wrapLines(octx, textEl.textContent || '', maxWidth);
+        var total = lines.length * font.lineHeight;
+        var centerY = topPad + stageHeight / 2;
+        var startY = centerY - total / 2 + font.lineHeight / 2;
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+        octx.fillStyle = '#ffffff';
+        for (var l = 0; l < lines.length; l++) {
+          octx.fillText(lines[l], width / 2, startY + l * font.lineHeight);
+        }
+        var pixels = octx.getImageData(0, 0, image.width, image.height).data;
+        var found = [];
+        var step = 1;
+        for (var y = 0; y < image.height; y += step) {
+          for (var x = 0; x < image.width; x += step) {
+            if (pixels[(y * image.width + x) * 4 + 3] > 100) {
+              found.push({ x: x, y: y });
+            }
+          }
+        }
+        if (found.length > maxParticles) {
+          var ratio = found.length / maxParticles;
+          var limited = [];
+          for (var n = 0; n < maxParticles; n++) {
+            limited.push(found[Math.floor(n * ratio)]);
+          }
+          found = limited;
+        }
+        points = found;
+        return found;
+      }
+
+      function makeParticle(point, animate) {
+        var particle = {
+          tx: point.x,
+          ty: point.y,
+          x: point.x,
+          y: point.y,
+          size: sizeMin + Math.random() * (sizeMax - sizeMin),
+          alpha: animate ? 0 : 0.92,
+          accent: Math.random() < 0.07,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.45 + Math.random() * 0.75,
+          noise: 0.45 + Math.random() * 0.85,
+          age: animate ? 0 : 2,
+          delay: animate ? Math.random() * 0.35 : 0,
+          entering: animate
+        };
+        if (animate) {
+          particle.x = point.x + (Math.random() * 2 - 1) * width * 0.22;
+          particle.y = point.y + (0.15 + Math.random() * 0.35) * height;
+        }
+        return particle;
+      }
+
+      function makeWisp() {
+        var seed = points.length ? points[Math.floor(Math.random() * points.length)] : { x: width / 2, y: height / 2 };
+        return {
+          x: seed.x + (Math.random() * 2 - 1) * 16,
+          y: seed.y + (Math.random() * 2 - 1) * 12,
+          vx: (Math.random() * 2 - 1) * 5,
+          vy: -(5 + Math.random() * 15),
+          size: 0.9 + Math.random() * 1.8,
+          alpha: 0,
+          age: Math.random() * 1.2,
+          life: 1.1 + Math.random() * 1.5,
+          phase: Math.random() * Math.PI * 2,
+          accent: Math.random() < 0.12
+        };
+      }
+
+      function buildCore(animate) {
+        var found = sample();
+        var next = [];
+        for (var k = 0; k < found.length; k++) next.push(makeParticle(found[k], animate));
+        core = next;
+        var count = Math.min(150, Math.max(24, Math.round(next.length * 0.06)));
+        var nextWisps = [];
+        for (var w = 0; w < count; w++) nextWisps.push(makeWisp());
+        wisps = nextWisps;
+      }
+
+      function settle() {
+        buildCore(false);
+        outgoing = [];
+        built = true;
+      }
+
+      function change() {
+        if (!active) return;
+        var old = core;
+        outgoing = [];
+        for (var k = 0; k < old.length; k++) {
+          var p = old[k];
+          outgoing.push({
+            x: p.x,
+            y: p.y,
+            size: p.size,
+            alpha: p.alpha || 0.92,
+            accent: p.accent,
+            vx: (Math.random() * 2 - 1) * 46,
+            vy: -(16 + Math.random() * 48),
+            phase: p.phase,
+            fade: 0.55 + Math.random() * 0.5
+          });
+        }
+        resizeCanvas();
+        buildCore(true);
+        built = true;
+      }
+
+      function update(dt) {
+        var k;
+        var p;
+        for (k = 0; k < core.length; k++) {
+          p = core[k];
+          p.age += dt;
+          if (p.age < p.delay) continue;
+          var alphaEase = 1 - Math.pow(0.955, dt * 60);
+          p.alpha += (0.94 - p.alpha) * alphaEase;
+          var pull;
+          if (p.entering) {
+            pull = 1 - Math.pow(0.90, dt * 60);
+            if (p.age > 1.8) p.entering = false;
+          } else {
+            pull = 1 - Math.pow(0.972, dt * 60);
+          }
+          var swayX = Math.sin(elapsed * p.speed + p.phase) * p.noise;
+          var swayY = Math.cos(elapsed * p.speed * 0.83 + p.phase * 1.7) * p.noise * 0.7;
+          p.x += (p.tx + swayX - p.x) * pull;
+          p.y += (p.ty + swayY - p.y) * pull;
+        }
+        for (k = outgoing.length - 1; k >= 0; k--) {
+          p = outgoing[k];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx += Math.sin(elapsed * 1.3 + p.phase) * 20 * dt;
+          p.vy -= 10 * dt;
+          p.alpha -= p.fade * dt;
+          p.size += 0.35 * dt;
+          if (p.alpha <= 0.01) outgoing.splice(k, 1);
+        }
+        for (k = 0; k < wisps.length; k++) {
+          p = wisps[k];
+          p.age += dt;
+          if (p.age > p.life) {
+            wisps[k] = makeWisp();
+            continue;
+          }
+          p.x += (p.vx + Math.sin(elapsed * 1.1 + p.phase) * 6) * dt;
+          p.y += p.vy * dt;
+          p.alpha = Math.sin(Math.PI * (p.age / p.life)) * 0.28;
+        }
+      }
+
+      function addToBucket(p) {
+        if (p.alpha <= 0.01) return;
+        var level = Math.max(0, Math.min(LEVELS - 1, Math.floor(p.alpha * LEVELS)));
+        var index = (p.accent ? LEVELS : 0) + level;
+        buckets[index].push(p);
+      }
+
+      function drawBuckets() {
+        for (var b = 0; b < buckets.length; b++) {
+          var bucket = buckets[b];
+          if (!bucket.length) continue;
+          var accent = b >= LEVELS;
+          var level = b % LEVELS;
+          ctx.fillStyle = accent ? colors.orange : colors.ink;
+          ctx.globalAlpha = (level + 1) / LEVELS;
+          for (var k = 0; k < bucket.length; k++) {
+            var p = bucket[k];
+            var s = p.size;
+            ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+          }
+          bucket.length = 0;
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function render() {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        for (var k = 0; k < wisps.length; k++) addToBucket(wisps[k]);
+        for (var o = 0; o < outgoing.length; o++) addToBucket(outgoing[o]);
+        for (var c = 0; c < core.length; c++) addToBucket(core[c]);
+        drawBuckets();
+      }
+
+      function frame(now) {
+        if (!running) return;
+        var dt = lastTime ? (now - lastTime) / 1000 : 1 / 60;
+        if (!isFinite(dt) || dt <= 0) dt = 1 / 60;
+        if (dt > 0.05) dt = 0.05;
+        lastTime = now;
+        elapsed += dt;
+        if (pendingResize) {
+          pendingResize = false;
+          resizeCanvas();
+          settle();
+        }
+        update(dt);
+        render();
+        rafId = window.requestAnimationFrame(frame);
+      }
+
+      function start() {
+        active = true;
+        readColors();
+        var changed = resizeCanvas();
+        if (!built || changed) settle();
+        if (running) return;
+        running = true;
+        lastTime = 0;
+        rafId = window.requestAnimationFrame(frame);
+      }
+
+      function stop() {
+        active = false;
+        running = false;
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      }
+
+      function syncActive() {
+        if (isHome()) start();
+        else stop();
+      }
+
+      function queueResize() {
+        if (active) pendingResize = true;
+      }
+
+      function syncMotionPreference() {
+        if (prefersReducedMotion()) {
+          stop();
+          host.classList.remove('is-vapor');
+        } else {
+          host.classList.add('is-vapor');
+          syncActive();
+        }
+      }
+
+      if (window.ResizeObserver) {
+        var resizeObserver = new ResizeObserver(queueResize);
+        resizeObserver.observe(stageEl);
+      }
+      window.addEventListener('resize', queueResize);
+      if (window.MutationObserver && document.body) {
+        var bodyObserver = new MutationObserver(syncActive);
+        bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      }
+      document.addEventListener('visibilitychange', syncActive);
+      document.addEventListener('serein:themechange', readColors);
+      if (motionQuery && motionQuery.addEventListener) {
+        motionQuery.addEventListener('change', syncMotionPreference);
+      }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () {
+          if (active && built) {
+            resizeCanvas();
+            settle();
+          }
+        }).catch(function () {});
+      }
+      syncActive();
+      return { change: change };
+    }
+
+    var vapor = vaporSupported() ? createVapor() : null;
+
+    function rotate() {
+      if (switching || document.hidden) return;
+      if (document.body && !document.body.classList.contains('page-home')) return;
+      var next = nextIndex();
+      if (next === current) return;
+      if (!vapor || prefersReducedMotion()) {
+        current = next;
+        paint(current);
+        return;
+      }
+      switching = true;
+      current = next;
+      paint(current);
+      vapor.change();
+      window.setTimeout(function () {
+        switching = false;
+      }, 700);
+    }
+
+    paint(0);
+    if (vapor) vapor.change();
+    window.setInterval(rotate, 10000);
+  }
+
   function copyWithClipboard(text, done) {
     var fallback = function () {
       var area = document.createElement('textarea');
@@ -1446,6 +1927,7 @@
 
   initPageWidgets(document);
   initBubbleHint();
+  initHomeQuote();
   if (document.body && document.body.classList.contains('page-home')) initHomeBrief();
   initRouter();
 })();
