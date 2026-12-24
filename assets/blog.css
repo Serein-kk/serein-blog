@@ -166,11 +166,67 @@ body.page-home {
   overflow-x: hidden;
 }
 
+/* 首页右上角的主题拉绳 */
+.theme-pull {
+  display: block;
+  width: 44px;
+  height: 152px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.theme-pull.is-pulling { cursor: grabbing; }
+.theme-pull:focus-visible { outline: none; }
+.theme-pull-art {
+  display: block;
+  width: 64px;
+  height: 152px;
+  margin-left: -10px;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: 32px 3px;
+  animation: theme-pull-sway 5.6s ease-in-out infinite alternate;
+}
+.theme-pull-rope {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.theme-pull-anchor { fill: var(--orange); }
+.theme-pull-knob { filter: drop-shadow(0 3px 4px rgba(28, 36, 48, .16)); }
+.theme-pull-knob-bg {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  transition: stroke .18s var(--ease), fill .18s var(--ease);
+}
+.theme-pull:hover .theme-pull-knob-bg,
+.theme-pull:focus-visible .theme-pull-knob-bg,
+.theme-pull.is-pulling .theme-pull-knob-bg { stroke: var(--blue); }
+.theme-pull:focus-visible .theme-pull-knob-bg { stroke-width: 2.5; }
+.theme-pull-knob-fill { fill: currentColor; }
+.theme-pull-knob-ring { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .home-theme-toggle {
   position: fixed;
-  top: 20px;
+  top: 0;
   right: 20px;
-  z-index: 5;
+  z-index: 6;
+}
+@keyframes theme-pull-sway {
+  from { transform: rotate(-1.15deg); }
+  to { transform: rotate(1.15deg); }
 }
 
 /* 全站外壳：首页只显示头像舞台，其余页面只显示正文视图 */
@@ -804,6 +860,367 @@ body:not(.page-home) .home-music-body {
   letter-spacing: .02em;
 }
 
+/* 个人空间右侧的像素树：颜色跟随亮暗主题，data-weather / data-wind 由 blog.js 根据天气设置 */
+.space-tree {
+  --tree-leaf-1: #e2b26d;
+  --tree-leaf-2: #cd9452;
+  --tree-leaf-3: #b76b38;
+  --tree-leaf-4: #95502e;
+  --tree-leaf-5: #6f3a24;
+  --tree-leaf-accent: #d66c2d;
+  --tree-branch-edge: #d27a42;
+  --tree-trunk-light: #7d5c40;
+  --tree-trunk-dark: #3f2c20;
+  --tree-ground-base: #d8c7a8;
+  --tree-ground-dark: #beaa8a;
+  --tree-snow: #f6f1e6;
+  --tree-rain: #90a7ba;
+  --tree-fog: #e7ddd0;
+  --tree-mote: #dba55f;
+  --tree-sway-x: 2px;
+  --tree-sway-r: .4deg;
+  --tree-sway-duration: 5s;
+  position: absolute;
+  right: clamp(24px, 4vw, 68px);
+  bottom: clamp(18px, 4vh, 40px);
+  z-index: 0;
+  width: clamp(220px, 20vw, 280px);
+  opacity: .94;
+  pointer-events: auto;
+  cursor: default;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: opacity .4s var(--ease);
+}
+
+.space-tree.is-pulling {
+  cursor: default;
+}
+
+[data-theme="dark"] .space-tree {
+  --tree-leaf-1: #d7ab70;
+  --tree-leaf-2: #b98751;
+  --tree-leaf-3: #a4663b;
+  --tree-leaf-4: #824b30;
+  --tree-leaf-5: #613a26;
+  --tree-leaf-accent: #c9652d;
+  --tree-branch-edge: #d88b50;
+  --tree-trunk-light: #6f5742;
+  --tree-trunk-dark: #2f2219;
+  --tree-ground-base: #34383a;
+  --tree-ground-dark: #272b2d;
+  --tree-snow: #e9e5db;
+  --tree-rain: #8096ad;
+  --tree-fog: #434a52;
+  --tree-mote: #c4955a;
+}
+
+.space-tree[data-weather="snow"] {
+  --tree-ground-base: #e7e2d8;
+  --tree-ground-dark: #d2d2cb;
+  --tree-leaf-1: #f3f6f8;
+  --tree-leaf-2: #e6edf2;
+  --tree-leaf-3: #d5e0e9;
+  --tree-leaf-4: #c2d1de;
+  --tree-leaf-5: #adc0d1;
+  --tree-leaf-accent: #e9eff4;
+}
+
+[data-theme="dark"] .space-tree[data-weather="snow"] {
+  --tree-ground-base: #6e7778;
+  --tree-ground-dark: #566062;
+  --tree-leaf-1: #e8edf1;
+  --tree-leaf-2: #d6dfe6;
+  --tree-leaf-3: #c1cfda;
+  --tree-leaf-4: #aabdcb;
+  --tree-leaf-5: #91a7b8;
+  --tree-leaf-accent: #dde6ed;
+}
+
+.space-tree-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.tree-photo {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .45s var(--ease);
+}
+
+.tree-photo-tree {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.space-tree.is-pulling .tree-photo-tree {
+  cursor: grabbing;
+}
+
+.tree-photo-ground {
+  pointer-events: none;
+}
+
+.tree-photo-autumn {
+  opacity: 1;
+}
+
+.space-tree[data-weather="snow"] .tree-photo-autumn {
+  opacity: 0;
+}
+
+.space-tree[data-weather="snow"] .tree-photo-snow {
+  opacity: 1;
+}
+
+.tree-trunk-dark { fill: var(--tree-trunk-dark); }
+.tree-trunk-light { fill: var(--tree-trunk-light); }
+.tree-bark-dark { fill: var(--tree-trunk-dark); }
+.tree-bark-light { fill: var(--tree-trunk-light); }
+.tree-bark-accent { fill: var(--tree-branch-edge); }
+.tree-leaf-1 { fill: var(--tree-leaf-1); }
+.tree-leaf-2 { fill: var(--tree-leaf-2); }
+.tree-leaf-3 { fill: var(--tree-leaf-3); }
+.tree-leaf-4 { fill: var(--tree-leaf-4); }
+.tree-leaf-5 { fill: var(--tree-leaf-5); }
+.tree-leaf-accent { fill: var(--tree-leaf-accent); }
+.tree-foliage-base ellipse {
+  fill: var(--tree-leaf-4);
+  transition: fill .6s var(--ease);
+}
+.tree-ground-base { fill: var(--tree-ground-base); }
+.tree-ground-dark { fill: var(--tree-ground-dark); }
+.tree-branch {
+  fill: none;
+  stroke: var(--tree-trunk-dark);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke .6s var(--ease);
+}
+
+.tree-leaf-1,
+.tree-leaf-2,
+.tree-leaf-3,
+.tree-leaf-4,
+.tree-leaf-5,
+.tree-leaf-accent,
+.tree-trunk-dark,
+.tree-trunk-light,
+.tree-bark-dark,
+.tree-bark-light,
+.tree-bark-accent,
+.tree-ground-base,
+.tree-ground-dark {
+  transition: fill .6s var(--ease);
+}
+
+.tree-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: filter .6s var(--ease), opacity .6s var(--ease);
+}
+
+.tree-pull {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: rotate(var(--tree-pull-r, 0deg));
+  transition: transform .55s cubic-bezier(.2, .75, .2, 1);
+}
+
+.space-tree.is-pulling .tree-pull {
+  transition: none;
+}
+
+.space-tree.is-poked .tree-pull {
+  animation: tree-poke .82s cubic-bezier(.2, .75, .2, 1) both;
+}
+
+.tree-leaves {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.tree-snowcaps {
+  opacity: 0;
+  transition: opacity .5s var(--ease);
+}
+
+.tree-snowcaps path,
+.tree-snowcaps use { fill: var(--tree-snow); }
+
+.space-tree[data-weather="snow"] .tree-snowcaps { opacity: 1; }
+
+.space-tree[data-weather="partly"] .tree-sway { filter: saturate(.9); }
+.space-tree[data-weather="snow"] .tree-sway { filter: saturate(.88) brightness(1.02); }
+.space-tree[data-weather="cloudy"] .tree-sway { filter: saturate(.7) brightness(.94); }
+.space-tree[data-weather="fog"] .tree-sway { filter: saturate(.5) brightness(1.04); opacity: .82; }
+.space-tree[data-weather="rain"] .tree-sway { filter: saturate(.85) brightness(.88); }
+.space-tree[data-weather="storm"] .tree-sway { filter: saturate(.75) brightness(.76); }
+.space-tree[data-weather="unknown"] .tree-sway { filter: saturate(.85); }
+
+[data-theme="dark"] .space-tree[data-weather="cloudy"] .tree-sway { filter: saturate(.75) brightness(1); }
+[data-theme="dark"] .space-tree[data-weather="snow"] .tree-sway { filter: saturate(.86) brightness(1.04); }
+[data-theme="dark"] .space-tree[data-weather="fog"] .tree-sway { filter: saturate(.5) brightness(1.06); }
+[data-theme="dark"] .space-tree[data-weather="rain"] .tree-sway { filter: saturate(.85) brightness(1.02); }
+[data-theme="dark"] .space-tree[data-weather="storm"] .tree-sway { filter: saturate(.72) brightness(.92); }
+
+.space-tree .tree-weather { display: none; }
+
+.space-tree[data-weather="rain"] .tree-rain,
+.space-tree[data-weather="storm"] .tree-rain,
+.space-tree[data-weather="snow"] .tree-snow,
+.space-tree[data-weather="fog"] .tree-fog,
+.space-tree[data-weather="clear"] .tree-motes,
+.space-tree[data-weather="partly"] .tree-motes,
+.space-tree[data-weather="clear"] .tree-leaves-fall,
+.space-tree[data-weather="partly"] .tree-leaves-fall,
+.space-tree[data-weather="cloudy"] .tree-leaves-fall,
+.space-tree[data-weather="rain"] .tree-leaves-fall,
+.space-tree[data-weather="storm"] .tree-leaves-fall {
+  display: block;
+}
+
+.tree-rain rect { fill: var(--tree-rain); opacity: .65; }
+.tree-snow rect { fill: var(--tree-snow); opacity: .85; }
+.tree-motes rect { fill: var(--tree-mote); }
+.tree-leaves-fall .tree-leaf-fall {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tree-fog rect { fill: var(--tree-fog); fill-opacity: .32; }
+
+.tree-poke-leaves { display: none; }
+.tree-poke-leaves .tree-poke-leaf { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.space-tree.is-poked .tree-poke-leaves { display: block; }
+.space-tree.is-poked .tree-poke-leaves .tree-poke-leaf {
+  animation: tree-poke-leaf .9s cubic-bezier(.2, .5, .2, 1) var(--delay, 0s) both;
+}
+
+.space-tree[data-wind="breeze"] {
+  --tree-sway-x: 2.8px;
+  --tree-sway-r: .55deg;
+  --tree-sway-duration: 3.8s;
+}
+
+.space-tree[data-wind="windy"] {
+  --tree-sway-x: 4px;
+  --tree-sway-r: .8deg;
+  --tree-sway-duration: 2.6s;
+}
+
+.space-tree[data-wind="gale"] {
+  --tree-sway-x: 5.4px;
+  --tree-sway-r: 1.1deg;
+  --tree-sway-duration: 1.9s;
+}
+
+@keyframes tree-sway {
+  from { transform: translateX(calc(var(--tree-sway-x) * -1)) rotate(calc(var(--tree-sway-r) * -1)); }
+  to { transform: translateX(var(--tree-sway-x)) rotate(var(--tree-sway-r)); }
+}
+
+@keyframes tree-rain-fall {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-10px, 290px); }
+}
+
+@keyframes tree-snow-fall {
+  from { transform: translate(0, 0); }
+  to { transform: translate(var(--dx, 8px), 280px); }
+}
+
+@keyframes tree-leaves-rustle {
+  from { transform: translate(-1.6px, .5px) rotate(-.45deg); }
+  to { transform: translate(1.6px, -1px) rotate(.45deg); }
+}
+
+@keyframes tree-leaf-fall {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: .85; }
+  80% { opacity: .7; }
+  100% { transform: translate(var(--dx, 12px), 96px) rotate(220deg); opacity: 0; }
+}
+
+@keyframes tree-poke {
+  0% { transform: rotate(var(--tree-pull-r, 0deg)); }
+  18% { transform: rotate(var(--tree-poke-r, 4deg)); }
+  40% { transform: rotate(calc(var(--tree-poke-r, 4deg) * -.72)); }
+  62% { transform: rotate(calc(var(--tree-poke-r, 4deg) * .42)); }
+  82% { transform: rotate(calc(var(--tree-poke-r, 4deg) * -.16)); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes tree-poke-leaf {
+  0% { opacity: .95; transform: translate(0, 0) rotate(0deg) scale(var(--s, .8)); }
+  100% { opacity: 0; transform: translate(var(--dx, 12px), var(--dy, 80px)) rotate(var(--rot, 200deg)) scale(var(--s, .8)); }
+}
+
+@keyframes tree-mote-float {
+  from { transform: translateY(0); opacity: .25; }
+  to { transform: translateY(-7px); opacity: .85; }
+}
+
+@keyframes tree-fog-drift {
+  from { transform: translateX(-10px); }
+  to { transform: translateX(10px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .space-tree .tree-sway {
+    animation: tree-sway var(--tree-sway-duration) ease-in-out infinite alternate;
+  }
+
+  .space-tree .tree-leaves {
+    animation: tree-leaves-rustle calc(var(--tree-sway-duration) * .55) ease-in-out infinite alternate;
+  }
+
+  .space-tree[data-weather="clear"] .tree-leaves-fall .tree-leaf-fall,
+  .space-tree[data-weather="partly"] .tree-leaves-fall .tree-leaf-fall,
+  .space-tree[data-weather="cloudy"] .tree-leaves-fall .tree-leaf-fall,
+  .space-tree[data-weather="rain"] .tree-leaves-fall .tree-leaf-fall,
+  .space-tree[data-weather="storm"] .tree-leaves-fall .tree-leaf-fall {
+    animation: tree-leaf-fall var(--t, 7s) linear infinite;
+    animation-delay: var(--d, 0s);
+  }
+
+  .space-tree[data-weather="rain"] .tree-rain rect,
+  .space-tree[data-weather="storm"] .tree-rain rect {
+    animation: tree-rain-fall var(--t, .95s) linear infinite;
+    animation-delay: var(--d, 0s);
+  }
+
+  .space-tree[data-weather="snow"] .tree-snow rect {
+    animation: tree-snow-fall var(--t, 4.2s) linear infinite;
+    animation-delay: var(--d, 0s);
+  }
+
+  .space-tree[data-weather="clear"] .tree-motes rect,
+  .space-tree[data-weather="partly"] .tree-motes rect {
+    animation: tree-mote-float var(--t, 5s) ease-in-out infinite alternate;
+    animation-delay: var(--d, 0s);
+  }
+
+  .space-tree[data-weather="fog"] .tree-fog rect {
+    animation: tree-fog-drift var(--t, 10s) ease-in-out infinite alternate;
+    animation-delay: var(--d, 0s);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .space-tree .tree-weather { display: none !important; }
+  .space-tree { pointer-events: none; cursor: default; }
+  .space-tree .tree-pull { animation: none !important; transition: none !important; transform: none !important; }
+  .space-tree .tree-poke-leaves { display: none !important; }
+}
+
+@media (max-width: 1199px) {
+  .space-tree { display: none; }
+}
+
 /* 光标轨迹光痕：画布由 blog.js 在首页按需创建，颜色来自 --trail-core / --trail-halo */
 .trail-canvas {
   position: fixed;
@@ -1109,7 +1526,7 @@ body.page-home .trail-canvas {
 }
 
 /* ---------- 个人空间 ---------- */
-.space-head { padding-bottom: clamp(26px, 4vw, 44px); }
+.space-head { position: relative; padding-bottom: clamp(26px, 4vw, 44px); }
 .space-profile {
   display: flex;
   align-items: center;
@@ -1783,7 +2200,7 @@ button.contact-action.is-copied {
     font-size: 11px;
   }
   .home-theme-toggle {
-    top: 14px;
+    top: 0;
     right: 14px;
   }
   .home-brief {
@@ -2023,7 +2440,19 @@ button.contact-action.is-copied {
   .home-quote {
     display: none;
   }
+  .space-tree {
+    display: none;
+  }
   .contact-action {
     display: none;
+  }
+  .theme-pull {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-pull-art {
+    animation: none;
   }
 }

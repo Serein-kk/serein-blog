@@ -228,28 +228,46 @@
     }
 
     function weatherInfo(code, isDay) {
-      if (code === 0 || code === 1) return { text: '晴', icon: isDay ? 'sun' : 'moon' };
-      if (code === 2) return { text: '多云', icon: isDay ? 'partly' : 'cloud' };
-      if (code === 3) return { text: '阴', icon: 'cloud' };
-      if (code === 45 || code === 48) return { text: '雾', icon: 'fog' };
-      if (code >= 51 && code <= 57) return { text: '小雨', icon: 'rain' };
-      if (code >= 61 && code <= 67) return { text: '雨', icon: 'rain' };
-      if (code >= 71 && code <= 77) return { text: '雪', icon: 'snow' };
-      if (code >= 80 && code <= 82) return { text: '阵雨', icon: 'rain' };
-      if (code >= 85 && code <= 86) return { text: '阵雪', icon: 'snow' };
-      if (code >= 95 && code <= 99) return { text: '雷雨', icon: 'storm' };
-      return { text: '—', icon: 'cloud' };
+      if (code === 0 || code === 1) return { text: '晴', icon: isDay ? 'sun' : 'moon', kind: 'clear' };
+      if (code === 2) return { text: '多云', icon: isDay ? 'partly' : 'cloud', kind: 'partly' };
+      if (code === 3) return { text: '阴', icon: 'cloud', kind: 'cloudy' };
+      if (code === 45 || code === 48) return { text: '雾', icon: 'fog', kind: 'fog' };
+      if (code >= 51 && code <= 57) return { text: '小雨', icon: 'rain', kind: 'rain' };
+      if (code >= 61 && code <= 67) return { text: '雨', icon: 'rain', kind: 'rain' };
+      if (code >= 71 && code <= 77) return { text: '雪', icon: 'snow', kind: 'snow' };
+      if (code >= 80 && code <= 82) return { text: '阵雨', icon: 'rain', kind: 'rain' };
+      if (code >= 85 && code <= 86) return { text: '阵雪', icon: 'snow', kind: 'snow' };
+      if (code >= 95 && code <= 99) return { text: '雷雨', icon: 'storm', kind: 'storm' };
+      return { text: '—', icon: 'cloud', kind: 'unknown' };
+    }
+
+    function announceWeather(kind, isDay, wind) {
+      try {
+        document.dispatchEvent(
+          new CustomEvent('serein:weather', {
+            detail: {
+              kind: kind,
+              isDay: isDay !== false,
+              wind: isFinite(wind) ? wind : 0
+            }
+          })
+        );
+      } catch (error) {
+        /* 不支持 CustomEvent 的环境只影响像素树，不影响天气文字 */
+      }
     }
 
     function showWeather(record) {
       var info = weatherInfo(record.code, record.isDay);
       weatherEl.textContent = info.text + ' · ' + record.temperature + '°C';
       iconEl.innerHTML = iconMarkup(info.icon);
+      announceWeather(info.kind, record.isDay, record.wind);
     }
 
     function showWeatherError() {
       weatherEl.textContent = '天气不可用';
       iconEl.innerHTML = iconMarkup('cloud');
+      announceWeather('unknown', true, 0);
     }
 
     function fetchJson(url, timeout) {
@@ -306,7 +324,7 @@
       var usable = cached && typeof cached.temperature === 'number' && typeof cached.code === 'number';
       if (usable) {
         showWeather(cached);
-        if (Date.now() - cached.at < WEATHER_TTL) return;
+        if (Date.now() - cached.at < WEATHER_TTL && typeof cached.wind === 'number') return;
       }
       getPlace()
         .then(function (place) {
@@ -315,7 +333,7 @@
             encodeURIComponent(place.latitude.toFixed(4)) +
             '&longitude=' +
             encodeURIComponent(place.longitude.toFixed(4)) +
-            '&current=temperature_2m,weather_code,is_day&timezone=auto';
+            '&current=temperature_2m,weather_code,is_day,wind_speed_10m&wind_speed_unit=kmh&timezone=auto';
           return fetchJson(url, 9000);
         })
         .then(function (data) {
@@ -323,11 +341,13 @@
           if (!current) throw new Error('天气数据不可用');
           var temperature = Number(current.temperature_2m);
           var code = Number(current.weather_code);
+          var wind = Number(current.wind_speed_10m);
           if (!isFinite(temperature) || !isFinite(code)) throw new Error('天气数据异常');
           var record = {
             temperature: Math.round(temperature),
             code: code,
             isDay: current.is_day !== 0,
+            wind: isFinite(wind) ? wind : 0,
             at: Date.now()
           };
           storageSet(WEATHER_KEY, record);
@@ -981,6 +1001,134 @@
     widget.hidden = false;
     initMusicDrag();
   })();
+
+  var lastTreeWeather = null;
+  var treeWeatherEventsBound = false;
+  var treeMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  function initSpaceTree() {
+    function windLevel(speed) {
+      if (typeof speed !== 'number' || !isFinite(speed)) return 'calm';
+      if (speed >= 38) return 'gale';
+      if (speed >= 20) return 'windy';
+      if (speed >= 8) return 'breeze';
+      return 'calm';
+    }
+
+    function applyWeather(tree, detail) {
+      if (!tree) return;
+      detail = detail || {};
+      tree.setAttribute('data-weather', detail.kind || 'unknown');
+      tree.setAttribute('data-day', detail.isDay === false ? 'night' : 'day');
+      tree.setAttribute('data-wind', windLevel(detail.wind));
+    }
+
+    function initInteraction(tree) {
+      if (tree.getAttribute('data-tree-ready') === 'true') return;
+      tree.setAttribute('data-tree-ready', 'true');
+      if (treeMotionQuery && treeMotionQuery.matches) return;
+
+      var drag = null;
+      var pokeTimer = 0;
+
+      function setPull(deg) {
+        tree.style.setProperty('--tree-pull-r', deg.toFixed(2) + 'deg');
+      }
+
+      function poke(clientX) {
+        var rect = tree.getBoundingClientRect();
+        var dir = clientX < rect.left + rect.width / 2 ? 1 : -1;
+        tree.style.setProperty('--tree-poke-r', (dir * 5.5) + 'deg');
+        tree.classList.remove('is-poked');
+        void tree.offsetWidth;
+        tree.classList.add('is-poked');
+        window.clearTimeout(pokeTimer);
+        pokeTimer = window.setTimeout(function () {
+          tree.classList.remove('is-poked');
+        }, 820);
+      }
+
+      function endDrag(event) {
+        if (!drag || event.pointerId !== drag.id) return;
+        var moved = drag.moved;
+        var id = drag.id;
+        drag = null;
+        if (tree.releasePointerCapture) {
+          try {
+            tree.releasePointerCapture(id);
+          } catch (error) {
+            /* 指针已被释放 */
+          }
+        }
+        tree.classList.remove('is-pulling');
+        setPull(0);
+        if (!moved) poke(event.clientX);
+      }
+
+      tree.addEventListener('pointerdown', function (event) {
+        if (event.button && event.button !== 0) return;
+        var target = event.target;
+        if (!target || !target.closest || !target.closest('.tree-photo-tree')) return;
+        window.clearTimeout(pokeTimer);
+        tree.classList.remove('is-poked');
+        drag = {
+          id: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          width: tree.getBoundingClientRect().width || 1,
+          moved: false
+        };
+        if (tree.setPointerCapture) {
+          try {
+            tree.setPointerCapture(event.pointerId);
+          } catch (error) {
+            /* 指针捕获不可用时仍可拖拽 */
+          }
+        }
+      });
+
+      tree.addEventListener('pointermove', function (event) {
+        if (!drag || event.pointerId !== drag.id) return;
+        var dx = event.clientX - drag.startX;
+        var dy = event.clientY - drag.startY;
+        if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 6) {
+          drag.moved = true;
+          tree.classList.add('is-pulling');
+        }
+        if (drag.moved) {
+          setPull(Math.max(-10, Math.min(10, (dx / drag.width) * 34)));
+        }
+      });
+
+      tree.addEventListener('pointerup', endDrag);
+      tree.addEventListener('pointercancel', function (event) {
+        if (!drag || event.pointerId !== drag.id) return;
+        drag = null;
+        tree.classList.remove('is-pulling');
+        setPull(0);
+      });
+      tree.addEventListener('pointerleave', function () {
+        if (!drag) tree.style.removeProperty('--tree-pull-r');
+      });
+    }
+
+    if (!treeWeatherEventsBound) {
+      treeWeatherEventsBound = true;
+      document.addEventListener('serein:weather', function (event) {
+        lastTreeWeather = event.detail || null;
+        var trees = document.querySelectorAll('[data-space-tree]');
+        Array.prototype.forEach.call(trees, function (tree) {
+          applyWeather(tree, lastTreeWeather);
+        });
+      });
+    }
+
+    var trees = document.querySelectorAll('[data-space-tree]');
+    Array.prototype.forEach.call(trees, function (tree) {
+      initInteraction(tree);
+      if (lastTreeWeather) applyWeather(tree, lastTreeWeather);
+    });
+  }
 
   function initHomeQuote() {
     var host = document.querySelector('[data-home-quote]');
@@ -1663,6 +1811,7 @@
     initCodeCopy(scope);
     initToc(scope);
     initPageWidgets(scope);
+    initSpaceTree();
   }
 
   function cleanupPage() {
@@ -1835,6 +1984,24 @@
       var previousKey = contentKey;
       cleanupPage();
       absolutizePersistent();
+      Array.prototype.forEach.call(nextView.querySelectorAll('img[src]'), function (image) {
+        var raw = image.getAttribute('src');
+        if (!raw || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(raw)) return;
+        try {
+          image.setAttribute('src', new URL(raw, url.href).href);
+        } catch (error) {
+          /* 保留原始相对地址 */
+        }
+      });
+      Array.prototype.forEach.call(nextView.querySelectorAll('image'), function (image) {
+        var raw = image.getAttribute('href') || image.getAttribute('xlink:href');
+        if (!raw || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(raw)) return;
+        try {
+          image.setAttribute('href', new URL(raw, url.href).href);
+        } catch (error) {
+          /* 保留原始相对地址 */
+        }
+      });
       pageView.innerHTML = nextView.innerHTML;
       document.body.classList.toggle('page-home', doc.body.classList.contains('page-home'));
       syncHomeHeading(doc.body.classList.contains('page-home'));
@@ -1925,9 +2092,187 @@
     });
   }
 
+  /* 首页主题拉绳：拉过阈值切换主题，松手后回弹 */
+  (function initThemePull() {
+    var buttons = document.querySelectorAll('.theme-pull');
+    if (!buttons.length) return;
+    var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var ANCHOR_X = 32;
+    var ANCHOR_Y = 3;
+    var REST_Y = 70;
+    var LIMIT_X = 18;
+    var MIN_Y = -6;
+    var MAX_Y = 58;
+    var THRESHOLD = 34;
+    var suppressClickUntil = 0;
+
+    document.addEventListener('click', function (event) {
+      if (window.performance.now() > suppressClickUntil) return;
+      var target = event.target;
+      if (!target || !target.closest || !target.closest('.theme-pull')) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    Array.prototype.forEach.call(buttons, function (button) {
+      var rope = button.querySelector('.theme-pull-rope');
+      var knob = button.querySelector('.theme-pull-knob');
+      if (!rope || !knob) return;
+
+      var state = {
+        x: 0, y: 0, vx: 0, vy: 0,
+        dragging: false, moved: false, triggered: false,
+        pointerId: null, startPointerX: 0, startPointerY: 0,
+        startX: 0, startY: 0, frame: 0
+      };
+
+      function draw() {
+        var kx = ANCHOR_X + state.x;
+        var ky = REST_Y + state.y;
+        rope.setAttribute('d',
+          'M' + ANCHOR_X + ' ' + ANCHOR_Y +
+          ' C' + ANCHOR_X + ' ' + (ANCHOR_Y + 24 + state.y * .18).toFixed(2) +
+          ' ' + (ANCHOR_X + state.x * .55).toFixed(2) + ' ' + (ANCHOR_Y + 49 + state.y * .35).toFixed(2) +
+          ' ' + kx.toFixed(2) + ' ' + ky.toFixed(2));
+        knob.setAttribute('transform', 'translate(' + kx.toFixed(2) + ' ' + ky.toFixed(2) + ') rotate(' + (state.x * .55).toFixed(2) + ')');
+      }
+
+      function stopSpring() {
+        if (!state.frame) return;
+        window.cancelAnimationFrame(state.frame);
+        state.frame = 0;
+      }
+
+      function settle() {
+        if (reduceMotion && reduceMotion.matches) {
+          state.x = 0;
+          state.y = 0;
+          state.vx = 0;
+          state.vy = 0;
+          draw();
+          return;
+        }
+        stopSpring();
+        var last = window.performance.now();
+        function tick(now) {
+          if (state.dragging) {
+            state.frame = 0;
+            return;
+          }
+          var dt = Math.min(2.4, Math.max(0.35, (now - last) / 16.667));
+          last = now;
+          state.vx = (state.vx - 0.16 * state.x) * 0.86;
+          state.vy = (state.vy - 0.16 * state.y) * 0.86;
+          state.x += state.vx * dt;
+          state.y += state.vy * dt;
+          draw();
+          if (Math.abs(state.x) < 0.12 && Math.abs(state.y) < 0.12 && Math.abs(state.vx) < 0.06 && Math.abs(state.vy) < 0.06) {
+            state.x = 0;
+            state.y = 0;
+            state.vx = 0;
+            state.vy = 0;
+            state.frame = 0;
+            draw();
+            return;
+          }
+          state.frame = window.requestAnimationFrame(tick);
+        }
+        state.frame = window.requestAnimationFrame(tick);
+      }
+
+      function onPointerDown(event) {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        if (event.isPrimary === false) return;
+        stopSpring();
+        state.dragging = true;
+        state.moved = false;
+        state.triggered = false;
+        state.pointerId = event.pointerId;
+        state.startPointerX = event.clientX;
+        state.startPointerY = event.clientY;
+        state.startX = state.x;
+        state.startY = state.y;
+        state.vx = 0;
+        state.vy = 0;
+        suppressClickUntil = 0;
+        if (button.setPointerCapture) {
+          try {
+            button.setPointerCapture(event.pointerId);
+          } catch (error) {}
+        }
+      }
+
+      function onPointerMove(event) {
+        if (!state.dragging || state.pointerId !== event.pointerId) return;
+        var dx = event.clientX - state.startPointerX;
+        var dy = event.clientY - state.startPointerY;
+        if (!state.moved) {
+          if (Math.sqrt(dx * dx + dy * dy) < 5) return;
+          state.moved = true;
+          button.classList.add('is-pulling');
+        }
+        event.preventDefault();
+        var nextX = clamp(state.startX + dx, -LIMIT_X, LIMIT_X);
+        var nextY = clamp(state.startY + dy, MIN_Y, MAX_Y);
+        state.vx = (nextX - state.x) * 0.6;
+        state.vy = (nextY - state.y) * 0.6;
+        state.x = nextX;
+        state.y = nextY;
+        if (!state.triggered && state.y >= THRESHOLD) {
+          state.triggered = true;
+          suppressClickUntil = 0;
+          button.click();
+          suppressClickUntil = window.performance.now() + 400;
+        }
+        draw();
+      }
+
+      function finish(event) {
+        if (!state.dragging || state.pointerId !== event.pointerId) return;
+        state.dragging = false;
+        state.pointerId = null;
+        button.classList.remove('is-pulling');
+        if (button.releasePointerCapture) {
+          try {
+            button.releasePointerCapture(event.pointerId);
+          } catch (error) {}
+        }
+        if (state.moved) {
+          suppressClickUntil = window.performance.now() + 400;
+          settle();
+        } else {
+          state.x = 0;
+          state.y = 0;
+          state.vx = 0;
+          state.vy = 0;
+          draw();
+        }
+      }
+
+      function onPointerCancel(event) {
+        if (state.pointerId !== event.pointerId) return;
+        state.dragging = false;
+        state.pointerId = null;
+        button.classList.remove('is-pulling');
+        settle();
+      }
+
+      button.addEventListener('pointerdown', onPointerDown);
+      button.addEventListener('pointermove', onPointerMove, { passive: false });
+      button.addEventListener('pointerup', finish);
+      button.addEventListener('pointercancel', onPointerCancel);
+      draw();
+    });
+  })();
+
   initPageWidgets(document);
   initBubbleHint();
+  initSpaceTree();
   initHomeQuote();
-  if (document.body && document.body.classList.contains('page-home')) initHomeBrief();
+  initHomeBrief();
   initRouter();
 })();
