@@ -1651,6 +1651,7 @@
   }
 
   var pageCleanups = [];
+  var commentsCleanup = null;
 
   function closeDialog(dialog) {
     if (!dialog) return;
@@ -1807,11 +1808,71 @@
     });
   }
 
+  function initComments() {
+    if (commentsCleanup) {
+      commentsCleanup();
+      commentsCleanup = null;
+    }
+    var host = document.querySelector('[data-comments]');
+    if (!host) return;
+    var repo = host.getAttribute('data-comments-repo') || '';
+    var term = host.getAttribute('data-comments-term') || 'pathname';
+    if (!repo) return;
+
+    var frameObserver = null;
+
+    function mount() {
+      Array.prototype.forEach.call(host.querySelectorAll('script[data-comments-script], .utterances, iframe.utterances-frame'), function (node) {
+        node.remove();
+      });
+      var note = host.querySelector('[data-comments-note]');
+      if (note) {
+        note.hidden = false;
+        note.textContent = '评论区加载中…';
+      }
+      var script = document.createElement('script');
+      script.src = 'https://utteranc.es/client.js';
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.setAttribute('data-comments-script', '');
+      script.setAttribute('repo', repo);
+      script.setAttribute('issue-term', term);
+      script.setAttribute('theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'github-dark' : 'github-light');
+      script.addEventListener('error', function () {
+        if (!note) return;
+        note.hidden = false;
+        note.textContent = '评论区加载失败，请检查网络后再刷新。';
+      });
+      host.appendChild(script);
+    }
+
+    mount();
+    if (window.MutationObserver) {
+      frameObserver = new MutationObserver(function () {
+        var frame = host.querySelector('iframe');
+        var note = host.querySelector('[data-comments-note]');
+        if (frame && note) note.hidden = true;
+      });
+      frameObserver.observe(host, { childList: true, subtree: true });
+    }
+
+    var onTheme = function () {
+      mount();
+    };
+    document.addEventListener('serein:themechange', onTheme);
+    commentsCleanup = function () {
+      document.removeEventListener('serein:themechange', onTheme);
+      if (frameObserver) frameObserver.disconnect();
+    };
+    pageCleanups.push(commentsCleanup);
+  }
+
   function initPageContent(scope) {
     initCodeCopy(scope);
     initToc(scope);
     initPageWidgets(scope);
     initSpaceTree();
+    initComments();
   }
 
   function cleanupPage() {
@@ -2274,5 +2335,6 @@
   initSpaceTree();
   initHomeQuote();
   initHomeBrief();
+  initComments();
   initRouter();
 })();

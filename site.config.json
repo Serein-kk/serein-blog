@@ -21,9 +21,15 @@
     { "key": "home", "label": "主页", "href": "index.html" },
     { "key": "essays", "label": "随笔", "href": "essays/index.html" },
     { "key": "projects", "label": "项目", "href": "projects.html" },
-    { "key": "yasu", "label": "雅俗共赏", "href": "yasu/index.html" }
+    { "key": "yasu", "label": "雅俗共赏", "href": "yasu/index.html" },
+    { "key": "treehole", "label": "树洞", "href": "treehole.html" }
   ],
   "navCta": { "label": "个人空间", "href": "space.html" },
+  "comments": {
+    "provider": "utterances",
+    "repo": "Serein-kk/serein-blog",
+    "issueTerm": "pathname"
+  },
   "space": {
     "eyebrow": "PERSONAL SPACE / 个人空间",
     "title": "Serein_kk",

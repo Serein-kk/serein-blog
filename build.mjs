@@ -27,6 +27,7 @@ import {
   renderEssaysIndex,
   renderEssayPage,
   renderYasu,
+  renderTreehole,
   renderProjects,
   renderNotFound,
 } from './lib/templates.mjs';
@@ -267,12 +268,15 @@ function build() {
     renderYasu({ site, root: '../', quotes }),
   );
 
+  // 树洞
+  fs.writeFileSync(path.join(DIST, 'treehole.html'), renderTreehole({ site, root: '' }));
+
   // 项目页、404
   fs.writeFileSync(path.join(DIST, 'projects.html'), renderProjects({ site, root: '' }));
   fs.writeFileSync(path.join(DIST, '404.html'), renderNotFound({ site, root: '' }));
 
   const elapsed = Date.now() - startedAt;
-  const pageCount = 5 + essays.length; // 主页、个人空间、随笔列表、雅俗共赏句集、项目页 + 随笔文章页（404 另算）
+  const pageCount = 6 + essays.length; // 主页、个人空间、随笔列表、雅俗共赏句集、树洞、项目页 + 随笔文章页（404 另算）
 
   console.log('');
   console.log(`  ✔ 构建完成：${essays.length} 篇随笔，${quotes.length} 句雅俗共赏，${pageCount} 个页面 + 404`);

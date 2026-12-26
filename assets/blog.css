@@ -776,11 +776,12 @@ body:not(.page-home) .home-music-body {
   --bubble-size: clamp(56px, 8.4vw, 68px);
   --orbit-gap: 14px;
   --orbit-radius: calc(var(--avatar-size) / 2 + var(--bubble-size) / 2 + var(--orbit-gap));
-  --orbit-near-x: calc(var(--orbit-radius) * .9537);
-  --orbit-near-y: calc(var(--orbit-radius) * .3007);
-  --orbit-far-x: calc(var(--orbit-radius) * .6088);
-  --orbit-far-y: calc(var(--orbit-radius) * .7934);
-  --hub-shift: calc((var(--orbit-near-x) + (var(--bubble-size) - var(--avatar-size)) / 2) / 2);
+  --orbit-near-x: calc(var(--orbit-radius) * .8660);
+  --orbit-near-y: calc(var(--orbit-radius) * .5);
+  --orbit-far-x: calc(var(--orbit-radius) * .5);
+  --orbit-far-y: calc(var(--orbit-radius) * .8660);
+  --orbit-mid-x: var(--orbit-radius);
+  --hub-shift: calc((var(--orbit-radius) + (var(--bubble-size) - var(--avatar-size)) / 2) / 2);
   position: relative;
   z-index: 1;
   display: flex;
@@ -1265,7 +1266,7 @@ body.page-home .trail-canvas {
   top: calc(50% - var(--orbit-far-y) - var(--bubble-size) / 2 - 24px);
   bottom: calc(50% - var(--orbit-far-y) - var(--bubble-size) / 2 - 24px);
   left: 50%;
-  right: calc(var(--avatar-size) / 2 - var(--orbit-near-x) - var(--bubble-size) / 2 - 24px);
+  right: calc(var(--avatar-size) / 2 - var(--orbit-mid-x) - var(--bubble-size) / 2 - 24px);
 }
 
 .avatar-link {
@@ -1360,12 +1361,19 @@ body.page-home .trail-canvas {
   color: var(--orange);
 }
 .bubble--yasu {
-  --bubble-x: var(--orbit-near-x);
-  --bubble-y: var(--orbit-near-y);
+  --bubble-x: var(--orbit-mid-x);
+  --bubble-y: 0px;
   --peek-x: 6px;
-  --peek-y: 2px;
+  --peek-y: 0px;
   color: var(--ink);
   letter-spacing: -.02em;
+}
+.bubble--treehole {
+  --bubble-x: var(--orbit-near-x);
+  --bubble-y: var(--orbit-near-y);
+  --peek-x: 5px;
+  --peek-y: 2px;
+  color: var(--green);
 }
 .bubble--add {
   --bubble-x: var(--orbit-far-x);
@@ -1396,7 +1404,9 @@ body.page-home .trail-canvas {
 .avatar-hub:hover .bubble--projects,
 .avatar-hub:focus-within .bubble--projects { transition-delay: 0s, .07s, 0s, 0s, 0s, 0s; }
 .avatar-hub:hover .bubble--yasu,
-.avatar-hub:focus-within .bubble--yasu { transition-delay: 0s, .14s, 0s, 0s, 0s, 0s; }
+.avatar-hub:focus-within .bubble--yasu { transition-delay: 0s, .07s, 0s, 0s, 0s, 0s; }
+.avatar-hub:hover .bubble--treehole,
+.avatar-hub:focus-within .bubble--treehole { transition-delay: 0s, .14s, 0s, 0s, 0s, 0s; }
 .avatar-hub:hover .bubble--add,
 .avatar-hub:focus-within .bubble--add { transition-delay: 0s, .21s, 0s, 0s, 0s, 0s; }
 
@@ -1411,8 +1421,11 @@ body.page-home .trail-canvas {
   .avatar-hub:not(:hover):not(:focus-within) .bubble--yasu {
     animation-delay: .24s;
   }
-  .avatar-hub:not(:hover):not(:focus-within) .bubble--add {
+  .avatar-hub:not(:hover):not(:focus-within) .bubble--treehole {
     animation-delay: .36s;
+  }
+  .avatar-hub:not(:hover):not(:focus-within) .bubble--add {
+    animation-delay: .48s;
   }
 }
 
@@ -1456,6 +1469,12 @@ body.page-home .trail-canvas {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--paper);
+}
+.bubble--treehole:hover,
+.bubble--treehole:focus-visible {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--surface);
 }
 .bubble--add:hover,
 .bubble--add:focus-visible {
@@ -1984,6 +2003,60 @@ button.contact-action.is-copied {
   }
 }
 
+/* ---------- 树洞：只放评论区 ---------- */
+.treehole-head {
+  padding-bottom: clamp(12px, 2vw, 22px);
+}
+
+.treehole-section {
+  padding-top: clamp(8px, 1.5vw, 18px);
+}
+
+.treehole-section .section-head {
+  margin-bottom: 18px;
+}
+
+.comments {
+  min-height: 240px;
+}
+
+.comments--treehole {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.comments .utterances {
+  max-width: 100%;
+  margin: 0;
+}
+
+.comments .utterances-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.comments-note {
+  margin: 0;
+  padding: 36px 16px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.8;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .comments--treehole {
+    padding: 4px;
+  }
+  .comments-note {
+    padding: 28px 10px;
+    font-size: 13px;
+  }
+}
+
 /* ---------- 页面切换：根快照淡入淡出，头像在主页与个人空间之间形变 ---------- */
 ::view-transition {
   background: var(--paper);
@@ -2447,6 +2520,9 @@ button.contact-action.is-copied {
     display: none;
   }
   .theme-pull {
+    display: none;
+  }
+  .comments {
     display: none;
   }
 }
